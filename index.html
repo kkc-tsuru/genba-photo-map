@@ -714,9 +714,15 @@ textarea{resize:vertical;min-height:70px}
 .leaflet-container{font:inherit}
 /* 下から出る詳細 */
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:72%;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -2px 14px rgba(0,0,0,.25);z-index:30;display:flex;flex-direction:column;padding-bottom:var(--sab)}
-.sheet .grab{width:44px;height:5px;border-radius:3px;background:#c8cfcb;margin:8px auto 4px;flex:none}
-#sheetBody{overflow-y:auto;padding:4px 14px 14px;-webkit-overflow-scrolling:touch}
+.sheet.sized{max-height:none}
+.sheet.dragging{transition:none}
+.sheet:not(.dragging){transition:height .18s ease-out}
+#sheetDrag{flex:none;touch-action:none;cursor:grab;padding:0 14px;border-bottom:1px solid #e3e8e5}
+.sheet .grab{width:52px;height:6px;border-radius:3px;background:#b9c2bd;margin:8px auto 6px;flex:none}
+#sheetBody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:8px 14px 14px;-webkit-overflow-scrolling:touch}
 .shd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#sheetHead .hint{font-size:12px;color:#7a867f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheetHead .x{flex:none;width:40px;height:40px;border-radius:50%;background:#eef2f0;border:1px solid #c8cfcb;font-size:20px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
 .shd .no{background:var(--dark);color:#fff;border-radius:8px;padding:2px 8px;font-weight:bold;white-space:nowrap}
 .shd .no.memo{background:var(--acc)}
 .shd .x{margin-left:auto;border:none;font-size:22px;padding:2px 8px}
@@ -754,6 +760,8 @@ textarea{resize:vertical;min-height:70px}
 .li .t1{font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li .t2{font-size:13px;color:#56635c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li .vis{width:24px;height:24px;flex:none;margin:0 2px}
+.li .zbtn{flex:none;padding:4px 8px;font-size:18px;line-height:1.1;display:flex;flex-direction:column;align-items:center}
+.li .zbtn small{font-size:10px;color:#56635c}
 .li .ph.sw{background:#fff;border:1px solid var(--line);font-size:22px}
 .swrow{display:flex;flex-wrap:wrap;gap:8px}
 .swrow .cs{width:34px;height:34px;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
@@ -771,6 +779,10 @@ input[type=range]{width:100%;height:30px}
 #measureOut small{color:#56635c;font-size:12px}
 button.mini{padding:4px 8px;font-size:12px;margin-left:auto}
 #btnMeasure{font-size:12px}
+#btnTrackMap{font-size:12px;line-height:1.1}
+#btnTrackMap small{display:block;font-size:10px;font-weight:bold;color:#56635c}
+#btnTrackMap.rec{background:#b3261e;border-color:#b3261e;color:#fff}
+#btnTrackMap.rec small{color:#fff}
 .mlab{background:none;border:none}
 .mlab span{position:absolute;left:8px;top:-26px;white-space:nowrap;background:rgba(255,255,255,.92);border:1px solid #333;border-radius:6px;padding:1px 6px;font-size:13px;font-weight:bold}
 .mlab span.el{border-color:#a000c8;color:#5a0070}
@@ -789,6 +801,10 @@ button.mini{padding:4px 8px;font-size:12px;margin-left:auto}
 .dsw .dsmall{padding:5px 8px;font-size:13px;margin-left:auto;white-space:nowrap}
 .dsw .dsmall+.dsmall{margin-left:0}
 .dact{display:flex;gap:6px;align-items:center;margin-top:7px}
+.dsel{display:flex;gap:6px;margin-top:7px}
+.dsel button{flex:1;padding:8px 4px;white-space:nowrap;font-size:13px}
+.dsel button.danger{flex:1.6}
+.dsel[hidden],.dsw[hidden]{display:none}
 #drawHint{flex:1;font-size:12px;color:#56635c;line-height:1.35}
 .dact button{padding:8px 10px;white-space:nowrap}
 #map.drawfree{cursor:crosshair}
@@ -820,6 +836,10 @@ button.mini{padding:4px 8px;font-size:12px;margin-left:auto}
 #figTools{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--light)}
 #figTools select{width:auto;padding:6px 8px}
 #figTools button{padding:6px 12px;font-weight:bold}
+#figTools{flex-wrap:wrap;gap:5px}
+#figTools button{padding:6px 9px}
+#figTools select{padding:6px 4px}
+#figTools #figFitMap{padding:6px 7px;font-size:12px;white-space:nowrap}
 #figScale{font-size:13px;min-width:74px;text-align:center}
 #figMore{margin-left:auto}
 #figStage{flex:1;position:relative;overflow:hidden;background:#7d8a84;touch-action:none}
@@ -881,6 +901,7 @@ button.mini{padding:4px 8px;font-size:12px;margin-left:auto}
 
   <div id="mapBtns">
     <button id="btnLocate" class="mb" aria-label="現在地">◎</button>
+    <button id="btnTrackMap" class="mb" aria-label="GPS の軌跡の記録">軌跡<small>OFF</small></button>
     <button id="btnBase" class="mb" aria-label="背景地図">地図</button>
     <button id="btnLayers" class="mb" aria-label="重ねるデータ">重ね</button>
     <button id="btnMeasure" class="mb" aria-label="測る">測る</button>
@@ -901,7 +922,7 @@ button.mini{padding:4px 8px;font-size:12px;margin-left:auto}
 
   <!-- 地点の詳細（下から出る） -->
   <section id="sheet" class="sheet" hidden>
-    <div class="grab"></div>
+    <div id="sheetDrag"><div class="grab"></div><div id="sheetHead" class="shd"></div></div>
     <div id="sheetBody"></div>
   </section>
 
@@ -921,6 +942,7 @@ button.mini{padding:4px 8px;font-size:12px;margin-left:auto}
         <option value="B5/landscape">B5 横</option><option value="B5/portrait">B5 縦</option>
       </select>
       <button id="figZoomOut" title="広く">－</button><span id="figScale">1:5,000</span><button id="figZoomIn" title="詳しく">＋</button>
+      <button id="figFitMap" title="地図の画面で見ていた範囲を図にする">地図の範囲</button>
       <button id="figMore">設定</button>
     </div>
     <div id="figStage"><canvas id="figCanvas"></canvas><div id="figLoading" hidden>地図を読み込み中…</div></div>
@@ -1397,7 +1419,7 @@ const GeoIO = (() => {
 <script>
 // ===== 現場写真マップ（iPhone 版）：共通の部品・保存・地図タイル =====
 'use strict';
-const APP_VERSION = '20261224-1428';
+const APP_VERSION = '20261224-1613';
 const PT = 25.4 / 72, DEG = Math.PI / 180;
 const EARTH = 40075016.686;
 const PAPERS = { A3: [297, 420], A4: [210, 297], B5: [182, 257] };
@@ -1640,7 +1662,8 @@ function initMap() {
   markLayer = L.layerGroup().addTo(map);
   map.on('moveend', () => { if (proj) { proj.view = { c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom() }; saveSoon(); } });
   map.on('dragstart', () => { if (follow) { follow = false; $('#btnLocate').classList.remove('on'); } });
-  map.on('click', () => { if (!placing && !drawMode && !measureMode && selId) closeSheet(); });
+  // 詳細を開いたまま地図を押したときは閉じずに小さくする（入力しながら地図を見られるように）
+  map.on('click', () => { if (!placing && !drawMode && !measureMode && selId) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); minimizeSheet(); } });
 }
 function setBase(key, quiet) {
   proj.base = key;
@@ -1830,7 +1853,10 @@ async function openSheet(id, photoId) {
   const body = $('#sheetBody'); body.innerHTML = '';
   const memo = p.kind === 'memo';
   const name = el('input', { type: 'text', value: p.name, placeholder: memo ? '見出し（例：崩壊地）' : '地点の名前（例：茶畑沢 保全対象）', oninput: e => { p.name = e.target.value; saveSoon(); drawMarks(); } });
-  body.append(el('div', { class: 'shd' }, el('span', { class: 'no' + (memo ? ' memo' : '') }, memo ? 'メモ' : '写真 ' + pointNumbers(p)), el('button', { class: 'x', onclick: closeSheet, 'aria-label': '閉じる' }, '×')));
+  const head = $('#sheetHead'); head.innerHTML = '';
+  head.append(el('span', { class: 'no' + (memo ? ' memo' : '') }, memo ? 'メモ' : '写真 ' + pointNumbers(p)),
+    el('span', { class: 'hint' }, '↕ ここを上下にスワイプで大きさを変える'),
+    el('button', { class: 'x', onclick: closeSheet, 'aria-label': '閉じる' }, '✕'));
   body.append(name);
   if (p.lat == null) body.append(el('div', { class: 'warn' }, '位置がありません。下の「位置を直す」で指定してください。'));
   else if (p.posSrc === 'gps') body.append(el('div', { class: 'note', style: 'margin-top:4px' }, `位置は撮影したときのスマホの GPS です${p.acc ? `（±${Math.round(p.acc)}m）` : ''}。`));
@@ -1857,6 +1883,53 @@ async function openSheet(id, photoId) {
     freshGps(60) ? el('button', { onclick: () => { const g = freshGps(60); p.lat = g.lat; p.lng = g.lng; p.acc = g.acc; p.posSrc = 'gps'; saveSoon(); drawMarks(); openSheet(p.id); toast('今いる場所にしました'); } }, '◎ 今いる場所にする') : '',
     el('button', { class: 'danger', onclick: async () => { if (await confirmBox(memo ? 'メモを消す' : '地点を消す', memo ? 'このメモを消しますか？' : `この地点と写真 ${p.photos.length} 枚を消しますか？`, '消す', true)) { await deletePoint(p); } } }, memo ? 'メモを消す' : '地点を消す')));
   $('#sheet').hidden = false;
+  if (changed) setTimeout(() => showPointAboveSheet(p), 60);
+}
+// 詳細の上の見えている地図に、その地点が入るように動かす
+function showPointAboveSheet(p) {
+  if (!map || !p || p.lat == null || $('#sheet').hidden) return;
+  const h = $('#sheet').offsetHeight;
+  if (h >= map.getSize().y - 60) return;
+  map.panInside([p.lat, p.lng], { paddingTopLeft: [30, 70], paddingBottomRight: [30, h + 30] });
+}
+// 詳細の大きさを上下のスワイプで変える（小・中・大の3段）
+function sheetSnaps() {
+  const H = $('#sheet').parentElement.clientHeight;
+  return [Math.min(170, H * 0.3), H * 0.5, H * 0.9];
+}
+function setSheetH(h) { const s = $('#sheet'); s.classList.add('sized'); s.style.height = Math.round(h) + 'px'; }
+function minimizeSheet() { setSheetH(sheetSnaps()[0]); const p = pointById(selId); setTimeout(() => showPointAboveSheet(p), 220); }
+function initSheetDrag() {
+  const s = $('#sheet'), d = $('#sheetDrag');
+  let st = null;
+  d.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    st = { y: e.clientY, h: s.offsetHeight, t: Date.now(), moved: false };
+    s.classList.add('dragging'); d.setPointerCapture(e.pointerId);
+  });
+  d.addEventListener('pointermove', e => {
+    if (!st) return;
+    const dy = e.clientY - st.y; if (Math.abs(dy) > 4) st.moved = true;
+    const sn = sheetSnaps();
+    setSheetH(Math.max(sn[0] * 0.8, Math.min(sn[2], st.h - dy)));
+  });
+  const end = e => {
+    if (!st) return;
+    const s0 = st; st = null; s.classList.remove('dragging');
+    const sn = sheetSnaps(), cur = s.offsetHeight;
+    let target;
+    if (!s0.moved) { // 押しただけ：小 → 中 → 大 → 小
+      const i = sn.findIndex(v => v > cur + 10); target = i < 0 ? sn[0] : sn[i];
+    } else {
+      const v = (e.clientY - s0.y) / Math.max(1, Date.now() - s0.t); // px/ms（下向きが正）
+      if (v > 0.6) target = [...sn].reverse().find(x => x < cur) ?? sn[0];
+      else if (v < -0.6) target = sn.find(x => x > cur) ?? sn[2];
+      else target = sn.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a);
+    }
+    setSheetH(target);
+    const p = pointById(selId); setTimeout(() => showPointAboveSheet(p), 220);
+  };
+  d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end);
 }
 async function deletePoint(p) {
   for (const ph of p.photos) await deleteImage(ph.id);
@@ -2029,7 +2102,7 @@ function showHelp() {
     el('p', {}, el('b', {}, '1. 現場へ行く前（電波のある所で）'), el('br'), '現場の範囲を地図に表示し、メニューの「いま見ている範囲の地図を保存」を押します。電波がなくても、保存した範囲の地図が出ます。'),
     el('p', {}, el('b', {}, '2. 現場で'), el('br'), '「撮影」で撮ると、撮った場所に地点ができます。地点を押すと、名前・コメント・撮影方向を入れたり、写真を足したりできます。「メモ」は写真のない書き込みです。'),
     el('p', {}, el('b', {}, '撮影した写真の元の画像について'), el('br'), '「撮影」で撮った写真は、このアプリの中にだけ（長い辺 2000 画素に縮めて）保存され、「写真」アプリには残りません。元の画像も残したいときは、iPhone のカメラで撮ってから「写真」ボタンで取り込んでください。アプリの写真は、大きく表示したときの「保存・共有」で書き出せます。'),
-    el('p', {}, el('b', {}, '地図に書き込む'), el('br'), '下の「書く」で、手書き・線・面・矢印・文字を地図に書けます。「軌跡」で歩いた跡を記録します（画面をつけたままにします）。書いたものは図にも入り、押すと色や名前（凡例）を変えられます。'),
+    el('p', {}, el('b', {}, '地図に書き込む'), el('br'), '下の「書く」で、手書き・線・面・矢印・文字を地図に書けます。地図の右の「軌跡」を押すと、歩いた跡の記録が ON になります（もう一度押すと OFF）。iPhone は画面を消すと GPS が止まるので、記録中は画面をつけたままにします。書いたものは図にも入り、押すと色や名前（凡例）を変えられます。'),
     el('p', {}, el('b', {}, '測る（距離・標高・縦断）'), el('br'), '右上の「測る」で、押した所の間の距離、押した所の標高（国土地理院の 5m・10m メッシュ）、押した線に沿った縦断を見られます。書き込んだ線や軌跡も、押して「縦断を見る」で縦断になります。電波のない所で使うときは、地図の保存で「標高」にもチェックを入れておきます。'),
     el('p', {}, el('b', {}, '録音・音声入力'), el('br'), '地点を開いて「録音する」で、話した内容を地点に残せます。名前やコメントは、キーボードのマイクのボタンで声でも入力できます。'),
     el('p', {}, el('b', {}, '図に入れるものを選ぶ'), el('br'), '「一覧」のチェックで、図に入れる地点・書き込みを選びます。'),
@@ -2117,7 +2190,7 @@ async function boot() {
   $('#pageBack').onclick = closePage;
   $('#btnLocate').onclick = () => { if (follow) stopGps(); else startGps(true); };
   $('#btnBase').onclick = () => { const ks = Object.keys(BASES), k = ks[(ks.indexOf(proj.base) + 1) % ks.length]; setBase(k); toast('背景：' + BASES[k].name); };
-  initDraw(); initMeasure();
+  initDraw(); initMeasure(); initSheetDrag();
   $('#btnDraw').onclick = enterDraw;
   $('#btnMeasure').onclick = () => { if (measureMode) exitMeasure(); else enterMeasure(); };
   $('#btnLayers').onclick = () => openLayers();
@@ -2423,7 +2496,8 @@ function openLayers() {
     else b.append(el('div', { class: 'note', style: 'margin:4px 0' }, '上にあるものほど上に重なります。押すと色・濃さ・順番を変えられます。'));
     list.slice().reverse().forEach(ly => {
       const cb = el('input', { type: 'checkbox', class: 'vis', checked: ly.visible, onclick: e => e.stopPropagation(), onchange: async e => { ly.visible = e.target.checked; saveSoon(); await applyLayers(); } });
-      b.append(el('div', { class: 'li', onclick: () => layerDlg(ly) }, cb, layerSwatch(ly), el('div', { class: 'tx' }, el('div', { class: 't1' }, ly.name), el('div', { class: 't2' }, layerDesc(ly)))));
+      const zoom = el('button', { class: 'zbtn', 'aria-label': '範囲へ', onclick: async e => { e.stopPropagation(); if (ly.type === 'vector') await vecData(ly.id); if (!ly.visible) { ly.visible = true; saveSoon(); await applyLayers(); } closePage(); fitToLayer(ly); } }, '🔍', el('small', {}, '範囲へ'));
+      b.append(el('div', { class: 'li', onclick: () => layerDlg(ly) }, cb, layerSwatch(ly), el('div', { class: 'tx' }, el('div', { class: 't1' }, ly.name), el('div', { class: 't2' }, layerDesc(ly))), zoom));
     });
     b.append(el('div', { class: 'note', style: 'margin-top:16px' },
       'ラスタ（オルソ画像・陰影図・CS立体図など）は、「ズーム/x/y.png」の形のタイルにして zip にまとめたものを読み込みます。QGIS の「XYZタイルを生成（ディレクトリ）」で作ったフォルダを zip にしたものも読めます。',
@@ -2543,8 +2617,12 @@ const DRAW_HINTS = {
   polygon: '囲む所を順に押します。3 点以上で「確定」。',
   arrow: '矢印の元を押し、次に先を押します。',
   text: '文字を置く所を押します。',
+  erase: '消したい書き込みを指でなぞると消えます（1 本ずつ丸ごと）。地図を動かすときは 2 本指で。',
+  select: '書き込みを押すか、指で四角く囲んで選びます。選んだら「消す」。',
 };
-let drawGroup = null, drawMode = null, lastDrawMode = 'free', drawTmp = null, drawUndo = [];
+const FINGER_MODES = ['free', 'erase', 'select'];   // 指の動きを地図の移動ではなく操作に使うモード
+let drawGroup = null, drawSelGroup = null, drawMode = null, lastDrawMode = 'free', drawTmp = null, drawUndo = [];
+const drawSel = new Set();   // 選択削除で選んでいる書き込み
 const drawStyle = { color: '#e60000', width: 2, dash: 'solid' };
 let track = null;          // {id, dist, wake}
 const r7 = v => Math.round(v * 1e7) / 1e7;
@@ -2558,9 +2636,15 @@ function arrowHeadIcon(a, b, color, wPx) {
 }
 function renderDrawings() {
   if (!map) return;
+  if (!drawSelGroup) drawSelGroup = L.layerGroup().addTo(map);
   if (!drawGroup) drawGroup = L.layerGroup().addTo(map);
-  drawGroup.clearLayers();
+  drawGroup.clearLayers(); drawSelGroup.clearLayers();
+  for (const id of [...drawSel]) if (!drawingById(id)) drawSel.delete(id);
   (proj.drawings || []).forEach(d => {
+    if (drawSel.has(d.id) && d.pts.length) {   // 選んでいるものは黄色の縁取り
+      if (d.kind === 'text' || d.pts.length < 2) L.circleMarker(d.pts[0], { radius: 18, color: '#ffd400', weight: 4, fillColor: '#ffd400', fillOpacity: 0.35, interactive: false }).addTo(drawSelGroup);
+      else (d.kind === 'polygon' ? L.polygon : L.polyline)(d.pts, { color: '#ffd400', weight: Math.max(1.5, d.style.width * 1.33) + 12, opacity: 0.85, fill: false, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(drawSelGroup);
+    }
     const s = d.style, w = Math.max(1.5, s.width * 1.33), ll = d.pts;
     const click = e => { L.DomEvent.stopPropagation(e); if (!drawMode && !placing) drawingDlg(d); };
     if (d.kind === 'text') {
@@ -2582,8 +2666,9 @@ function renderDrawings() {
 // ---------- 書くモード ----------
 function initDraw() {
   const bar = $('#drawBar');
-  const modes = el('div', { class: 'dmodes' }, [['free', '〜', '手書き'], ['line', '／', '線'], ['polygon', '▱', '面'], ['arrow', '➜', '矢印'], ['text', 'Ａ', '文字']].map(([m, ic, t]) => el('button', { 'data-m': m, onclick: () => setDrawMode(m) }, el('b', {}, ic), t)),
-    el('button', { id: 'btnTrack', onclick: toggleTrack }, el('b', {}, '👣'), '軌跡'));
+  const modes = el('div', { class: 'dmodes' }, [['free', '〜', '手書き'], ['line', '／', '線'], ['polygon', '▱', '面'], ['arrow', '➜', '矢印'], ['text', 'Ａ', '文字'], ['erase', '⌫', '消しゴム'], ['select', '⬚', '選択削除']].map(([m, ic, t]) => el('button', { 'data-m': m, onclick: () => setDrawMode(m) }, el('b', {}, ic), t)));
+  // 軌跡の記録は地図の右のボタンで ON／OFF
+  $('#btnTrackMap').onclick = () => { if (!track) startTrack(); else confirmBox('軌跡の記録', `記録を止めますか？（いま ${Math.round(track.dist)} m）`, '止める').then(ok => { if (ok) stopTrack(); }); };
   const sw = el('div', { class: 'dsw' });
   DRAW_COLORS.forEach(c => sw.append(el('button', { class: 'cs', 'data-c': c, style: `background:${c}`, 'aria-label': c, onclick: () => { drawStyle.color = c; drawBarState(); } })));
   sw.append(el('button', { id: 'drawW', class: 'dsmall', onclick: () => { const i = DRAW_WIDTHS.findIndex(x => x[0] === drawStyle.width); drawStyle.width = DRAW_WIDTHS[(i + 1) % DRAW_WIDTHS.length][0]; drawBarState(); } }));
@@ -2592,36 +2677,121 @@ function initDraw() {
     el('button', { id: 'drawUndo', onclick: drawUndoStep }, '元に戻す'),
     el('button', { id: 'drawOk', class: 'primary', onclick: () => finishTmp(true) }, '確定'),
     el('button', { id: 'drawDone', onclick: exitDraw }, '終わる'));
-  bar.append(modes, sw, act);
+  const selRow = el('div', { class: 'dsel', id: 'drawSelRow' },
+    el('button', { id: 'drawSelAll', onclick: () => { (proj.drawings || []).forEach(d => { if (!(track && track.id === d.id)) drawSel.add(d.id); }); renderDrawings(); drawBarState(); } }, 'すべて選ぶ'),
+    el('button', { id: 'drawSelNone', onclick: () => { drawSel.clear(); renderDrawings(); drawBarState(); } }, '選択を外す'),
+    el('button', { id: 'drawSelDel', class: 'danger', onclick: deleteSelected }, '消す'));
+  bar.append(modes, sw, selRow, act);
   $('#trackBadge').onclick = () => { if (track) confirmBox('軌跡の記録', `記録を止めますか？（いま ${Math.round(track.dist)} m）`, '止める').then(ok => { if (ok) stopTrack(); }); };
   // 手書き：指の動きをそのまま線にする
   const mc = $('#map'); let free = null;
   mc.addEventListener('pointerdown', e => {
-    if (drawMode !== 'free') return;
-    if (free) { if (free.layer) map.removeLayer(free.layer); free = null; return; }   // 2 本目の指：書くのをやめる（地図を動かす）
+    if (!FINGER_MODES.includes(drawMode)) return;
+    if (free) { if (free.layer) map.removeLayer(free.layer); if (free.erased && free.erased.length) drawUndo.push({ restore: free.erased }); free = null; return; }   // 2 本目の指：やめる（地図を動かす）
     if (e.target.closest('.leaflet-control')) return;
     e.preventDefault(); e.stopPropagation();
-    const ll = map.mouseEventToLatLng(e);
-    free = { id: e.pointerId, pts: [ll], px: [[e.clientX, e.clientY]], layer: L.polyline([ll], { color: drawStyle.color, weight: Math.max(1.5, drawStyle.width * 1.33), lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map) };
+    const ll = map.mouseEventToLatLng(e), cp = map.mouseEventToContainerPoint(e);
+    try { mc.setPointerCapture(e.pointerId); } catch (er) { }   // 指が地図の外（下のバー）へ出ても追う
+    free = { id: e.pointerId, mode: drawMode, pts: [ll], px: [[e.clientX, e.clientY]], cp: [[cp.x, cp.y]], erased: [] };
+    if (drawMode === 'free') free.layer = L.polyline([ll], { color: drawStyle.color, weight: Math.max(1.5, drawStyle.width * 1.33), lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);
+    else if (drawMode === 'erase') { free.layer = L.polyline([ll], { color: '#7a867f', weight: 22, opacity: 0.35, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map); eraseAt(free, cp.x, cp.y, cp.x, cp.y); }
+    else free.layer = L.rectangle([ll, ll], { color: '#0050dc', weight: 1.5, dashArray: '5 4', fillOpacity: 0.08, interactive: false }).addTo(map);
   }, true);
   mc.addEventListener('pointermove', e => {
     if (!free || e.pointerId !== free.id) return;
     e.preventDefault(); e.stopPropagation();
     const l = free.px[free.px.length - 1];
     if (Math.hypot(e.clientX - l[0], e.clientY - l[1]) < 3) return;
-    const ll = map.mouseEventToLatLng(e); free.pts.push(ll); free.px.push([e.clientX, e.clientY]); free.layer.addLatLng(ll);
+    const ll = map.mouseEventToLatLng(e), cp = map.mouseEventToContainerPoint(e), lc = free.cp[free.cp.length - 1];
+    free.pts.push(ll); free.px.push([e.clientX, e.clientY]); free.cp.push([cp.x, cp.y]);
+    if (free.mode === 'select') free.layer.setBounds([free.pts[0], ll]);
+    else free.layer.addLatLng(ll);
+    if (free.mode === 'erase') eraseAt(free, lc[0], lc[1], cp.x, cp.y);
   }, true);
   const up = e => {
     if (!free || e.pointerId !== free.id) return;
     e.stopPropagation();
     const f = free; free = null; map.removeLayer(f.layer);
+    if (f.mode === 'erase') { if (f.erased.length) { drawUndo.push({ restore: f.erased }); toast(`${f.erased.length} 件を消しました（「元に戻す」で戻せます）`); } drawBarState(); return; }
+    if (f.mode === 'select') { selectByFinger(f); return; }
     if (f.px.length < 3) return;
     const keep = simplifyIdx(f.px, 1.5), pts = keep.map(i => f.pts[i]);
     const a = f.px[0], b = f.px[f.px.length - 1], closed = f.px.length >= 8 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 28;
     createDrawing(closed ? 'polygon' : 'line', pts, { free: true });
   };
   mc.addEventListener('pointerup', up, true); mc.addEventListener('pointercancel', up, true);
-  map.on('click', e => { if (drawMode && drawMode !== 'free') onDrawTap(e.latlng); });
+  map.on('click', e => { if (drawMode && !FINGER_MODES.includes(drawMode)) onDrawTap(e.latlng); });
+}
+
+// ---------- 消しゴム・選択削除 ----------
+// 画面の px で、書き込みとの当たりを調べる
+function drawingPx(d) { return d.pts.map(c => { const p = map.latLngToContainerPoint(c); return [p.x, p.y]; }); }
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+function segSeg(a, b, c, d) {   // 2 本の線分が交わるか
+  const cr = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const d1 = cr(c, d, a), d2 = cr(c, d, b), d3 = cr(a, b, c), d4 = cr(a, b, d);
+  return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+}
+function inPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }
+function drawingSegs(d, P) { const s = []; for (let i = 1; i < P.length; i++) s.push([P[i - 1], P[i]]); if (d.kind === 'polygon' && P.length > 2) s.push([P[P.length - 1], P[0]]); return s; }
+// 線分（指の動き）から tol px 以内に入るか。面は中を通っても当たり
+function hitsStroke(d, ax, ay, bx, by, tol) {
+  const P = drawingPx(d); if (!P.length) return false;
+  if (d.kind === 'text' || P.length === 1) return segDist(P[0][0], P[0][1], ax, ay, bx, by) <= tol + 10;
+  for (const [p, q] of drawingSegs(d, P)) {
+    if (segSeg([ax, ay], [bx, by], p, q)) return true;
+    if (Math.min(segDist(ax, ay, p[0], p[1], q[0], q[1]), segDist(bx, by, p[0], p[1], q[0], q[1]), segDist(p[0], p[1], ax, ay, bx, by), segDist(q[0], q[1], ax, ay, bx, by)) <= tol) return true;
+  }
+  return false;
+}
+// 四角と重なるか（点が中にある・辺が交わる・面が四角を含む）
+function hitsRect(d, x1, y1, x2, y2) {
+  const P = drawingPx(d); if (!P.length) return false;
+  const inR = p => p[0] >= x1 && p[0] <= x2 && p[1] >= y1 && p[1] <= y2;
+  if (P.some(inR)) return true;
+  const R = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+  for (const [p, q] of drawingSegs(d, P)) for (let i = 0; i < 4; i++) if (segSeg(p, q, R[i], R[(i + 1) % 4])) return true;
+  return d.kind === 'polygon' && P.length > 2 && inPoly(x1, y1, P);
+}
+// 消す（記録中の軌跡は消さない）。消したものは「元に戻す」用に順番に残す
+function removeDrawing(d, log) {
+  const i = proj.drawings.indexOf(d); if (i < 0) return;
+  proj.drawings.splice(i, 1); drawSel.delete(d.id); log.push({ d, i });
+}
+function eraseAt(f, ax, ay, bx, by) {
+  const hit = (proj.drawings || []).filter(d => hitsStroke(d, ax, ay, bx, by, 11));
+  let n = 0;
+  for (const d of hit) {
+    if (track && track.id === d.id) { if (!f.warned) { f.warned = true; toast('記録中の軌跡は消せません（記録を止めてから）'); } continue; }
+    removeDrawing(d, f.erased); n++;
+  }
+  if (n) { saveSoon(); renderDrawings(); }
+}
+function selectByFinger(f) {
+  const a = f.cp[0], b = f.cp[f.cp.length - 1];
+  let hit;
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 12) {   // 押しただけ：一番近いものを選ぶ／外す
+    const cand = (proj.drawings || []).filter(d => hitsStroke(d, a[0], a[1], a[0], a[1], 14));
+    const top = cand[cand.length - 1];   // 上に描かれているもの
+    if (top) { if (drawSel.has(top.id)) drawSel.delete(top.id); else drawSel.add(top.id); }
+  } else {   // 四角で囲んだもの：選びに足す
+    hit = (proj.drawings || []).filter(d => hitsRect(d, Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])));
+    hit.forEach(d => { if (!(track && track.id === d.id)) drawSel.add(d.id); });
+  }
+  renderDrawings(); drawBarState();
+}
+function deleteSelected() {
+  if (!drawSel.size) return;
+  const log = [];
+  // 後ろから消すと、戻すときに前から差し込めば元の順番に戻る
+  [...proj.drawings].reverse().forEach(d => { if (drawSel.has(d.id) && !(track && track.id === d.id)) removeDrawing(d, log); });
+  drawSel.clear();
+  if (log.length) { drawUndo.push({ restore: log }); toast(`${log.length} 件を消しました（「元に戻す」で戻せます）`); }
+  saveSoon(); renderDrawings(); drawBarState();
 }
 // 点を間引く（Douglas-Peucker、画面の px で）
 function simplifyIdx(px, tol) {
@@ -2645,21 +2815,29 @@ function enterDraw() {
 function exitDraw() {
   finishTmp(true);
   drawMode = null; map.dragging.enable(); $('#map').classList.remove('drawfree');
+  drawSel.clear(); renderDrawings();
   $('#drawBar').hidden = true; $('#bottom').hidden = false; map.invalidateSize();
 }
 function setDrawMode(m) {
   finishTmp(true);
-  drawMode = m; lastDrawMode = m;
-  if (m === 'free') map.dragging.disable(); else map.dragging.enable();
-  $('#map').classList.toggle('drawfree', m === 'free');
+  drawMode = m;
+  if (m !== 'erase' && m !== 'select') lastDrawMode = m;   // 次に「書く」を開いたときは書くモードから
+  if (m !== 'select' && drawSel.size) { drawSel.clear(); renderDrawings(); }
+  if (FINGER_MODES.includes(m)) map.dragging.disable(); else map.dragging.enable();
+  $('#map').classList.toggle('drawfree', FINGER_MODES.includes(m));
   drawBarState();
 }
 function drawBarState() {
+  const delMode = drawMode === 'erase' || drawMode === 'select';
+  $('#drawBar .dsw').hidden = delMode;
+  $('#drawSelRow').hidden = drawMode !== 'select';
+  $('#drawSelDel').textContent = drawSel.size ? `選んだ ${drawSel.size} 件を消す` : '消す';
+  $('#drawSelDel').disabled = !drawSel.size; $('#drawSelNone').disabled = !drawSel.size;
+  $('#drawSelAll').disabled = !(proj.drawings || []).length;
   document.querySelectorAll('#drawBar .dmodes button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === drawMode));
   document.querySelectorAll('#drawBar .dsw .cs').forEach(b => b.classList.toggle('on', b.dataset.c === drawStyle.color));
   $('#drawW').textContent = '太さ：' + DRAW_WIDTHS.find(x => x[0] === drawStyle.width)[1];
   $('#drawD').textContent = DRAW_DASHES.find(x => x[0] === drawStyle.dash)[1];
-  $('#btnTrack').classList.toggle('rec', !!track);
   $('#drawHint').textContent = drawTmp && drawTmp.pts.length ? `${drawTmp.pts.length} 点。${drawMode === 'arrow' ? '矢印の先を押します。' : '続けて押すか「確定」。'}` : (DRAW_HINTS[drawMode] || '');
   $('#drawOk').hidden = !(drawTmp && drawTmp.pts.length >= (drawMode === 'polygon' ? 3 : 2) && drawMode !== 'arrow');
   $('#drawUndo').disabled = !(drawTmp && drawTmp.pts.length) && !drawUndo.length;
@@ -2692,8 +2870,10 @@ function finishTmp(commit) {
 }
 function drawUndoStep() {
   if (drawTmp && drawTmp.pts.length) { drawTmp.pts.pop(); if (!drawTmp.pts.length) clearTmp(); else drawTmpPreview(); drawBarState(); return; }
-  const id = drawUndo.pop(); if (!id) return;
-  proj.drawings = proj.drawings.filter(d => d.id !== id); saveSoon(); renderDrawings(); drawBarState();
+  const u = drawUndo.pop(); if (!u) return;
+  if (typeof u === 'string') proj.drawings = proj.drawings.filter(d => d.id !== u);   // 書いたものを消す
+  else { for (let k = u.restore.length - 1; k >= 0; k--) { const r = u.restore[k]; proj.drawings.splice(Math.min(r.i, proj.drawings.length), 0, r.d); } toast(`${u.restore.length} 件を戻しました`); }   // 消したものを戻す
+  saveSoon(); renderDrawings(); drawBarState();
 }
 function createDrawing(kind, pts, extra) {
   const d = Object.assign({
@@ -2709,6 +2889,7 @@ function createDrawing(kind, pts, extra) {
 }
 
 // ---------- GPS の軌跡 ----------
+function trackUI() { const b = $('#btnTrackMap'); b.classList.toggle('rec', !!track); b.querySelector('small').textContent = track ? 'ON' : 'OFF'; }
 function toggleTrack() { if (track) stopTrack(); else startTrack(); }
 async function startTrack() {
   startGps(false);
@@ -2717,13 +2898,14 @@ async function startTrack() {
   drawUndo.pop();
   track = { id: d.id, dist: 0, wake: null };
   try { if (navigator.wakeLock) track.wake = await navigator.wakeLock.request('screen'); } catch (e) { }
-  $('#trackBadge').hidden = false; $('#trackBadge').textContent = '● 軌跡を記録中　0 m';
+  $('#trackBadge').hidden = false; $('#trackBadge').textContent = '● 軌跡を記録中　0 m'; trackUI();
   if (drawMode) drawBarState();
   toast('軌跡の記録を始めました。画面を消すと記録が止まるので、つけたままにしてください', 5000);
   if (gps) onTrackGps(gps);
 }
 function onTrackGps(g) {
-  if (!track || !g || g.acc > 40) return;
+  if (!track || !g) return;
+  if (g.acc > 65) { $('#trackBadge').textContent = `● 軌跡を記録中　${Math.round(track.dist)} m（GPS の精度待ち ±${Math.round(g.acc)}m）`; return; }
   const d = drawingById(track.id); if (!d) { track = null; $('#trackBadge').hidden = true; return; }
   const last = d.pts[d.pts.length - 1];
   if (last) { const m = map.distance(last, [g.lat, g.lng]); if (m < Math.max(5, g.acc * 0.5)) return; track.dist += m; }
@@ -2735,7 +2917,7 @@ function stopTrack() {
   if (!track) return;
   const d = drawingById(track.id);
   if (track.wake) try { track.wake.release(); } catch (e) { }
-  track = null; $('#trackBadge').hidden = true;
+  track = null; $('#trackBadge').hidden = true; trackUI();
   if (d && d.pts.length < 2) { proj.drawings = proj.drawings.filter(x => x !== d); toast('動いた距離が短いので、軌跡は残しませんでした'); }
   else toast('軌跡を残しました（一覧の「書き込み」にあります）');
   saveSoon(); renderDrawings(); if (drawMode) drawBarState();
@@ -3227,9 +3409,23 @@ function decorBoxes() {
 }
 
 // ---------- 自動の配置 ----------
+// 地図の画面で見ている範囲が、図の地図の枠いっぱいに入るようにする
+function fitFigToMapView(noRelayout) {
+  const b = map.getBounds(), F = frame();
+  const x0 = wxOf(b.getWest()), x1 = wxOf(b.getEast()), y0 = wyOf(b.getNorth()), y1 = wyOf(b.getSouth());
+  FG.center = [latOf((y0 + y1) / 2), ((x0 + x1) / 2) * 360 - 180];
+  const ground = EARTH * Math.cos(FG.center[0] * DEG);
+  FG.denom = niceDenom(Math.max(500, Math.max((x1 - x0) * ground * 1000 / F.w, (y1 - y0) * ground * 1000 / F.h)));
+  placeDecorDefaults(); placeMemos();
+  if (!noRelayout) {   // 写真の地点が枠から外れたときだけ並べ直す（自分で動かした配置はなるべく残す）
+    const out = figItems.some(it => { if (it.pt.lat == null) return false; const p = llToMM(it.pt.lat, it.pt.lng); return p[0] < F.x || p[0] > F.x + F.w || p[1] < F.y || p[1] > F.y + F.h; });
+    if (out) autoLayout();
+  }
+  if (figOpen) { saveSoon(); scheduleFig(); }
+}
 function fitFig() {
-  const pts = figItems.filter(it => it.pt.lat != null).map(it => [it.pt.lat, it.pt.lng]).concat(figMemos.map(p => [p.lat, p.lng]));
-  if (!pts.length) { if (!FG.center) { const c = map.getCenter(); FG.center = [c.lat, c.lng]; } return; }
+  let pts = figItems.filter(it => it.pt.lat != null).map(it => [it.pt.lat, it.pt.lng]).concat(figMemos.map(p => [p.lat, p.lng]));
+  if (!pts.length) { fitFigToMapView(true); return; }   // 写真もメモもないとき：地図の画面で見ている範囲
   const F = frame(), w = basePhotoW(), h = w * 0.75;
   const padX = Math.min(w + 6, F.w * 0.3), padY = Math.min(h + 6, F.h * 0.3);
   const xs = pts.map(p => wxOf(p[1])), ys = pts.map(p => wyOf(p[0]));
@@ -3512,7 +3708,6 @@ async function openFigure() {
   FG.frames = FG.frames || {}; FG.memoBox = FG.memoBox || {};
   busy(true, '図の準備中…');
   try { await collectFig(); await loadVisibleVectors(); } finally { busy(false); }
-  if (!figItems.length && !figMemos.length) { toast('図に入れる写真がありません。先に写真を取り込んでください', 4000); return; }
   if (!FG.center) { fitFig(); placeDecorDefaults(); autoLayout(); }
   else ensureFrames();
   $('#figPaper').value = `${FG.paper}/${FG.orient}`;
@@ -3563,6 +3758,7 @@ function initFigure() {
   $('#figZoomIn').onclick = () => zoomFig(1);
   $('#figZoomOut').onclick = () => zoomFig(-1);
   $('#figMore').onclick = figSettings;
+  $('#figFitMap').onclick = () => { fitFigToMapView(); toast('地図の画面で見ていた範囲に合わせました'); };
   $('#figPrint').onclick = outputDlg;
   window.addEventListener('resize', scheduleFig);
   const st = $('#figStage'), ptrs = new Map();
@@ -3743,7 +3939,7 @@ async function prepareFigForExport() {
   if (!FG.center) { fitFig(); placeDecorDefaults(); autoLayout(); } else ensureFrames();
 }
 async function exportForPC() {
-  if (!proj.points.length) { toast('書き出す地点がありません'); return; }
+  if (!proj.points.length && !(proj.drawings || []).length && !(proj.layers || []).length) { toast('書き出すもの（地点・書き込み・重ねたデータ）がありません'); return; }
   busy(true, '書き出しの準備中…');
   try {
     await prepareFigForExport();
