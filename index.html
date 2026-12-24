@@ -762,6 +762,51 @@ textarea{resize:vertical;min-height:70px}
 input[type=range]{width:100%;height:30px}
 .two{display:flex;gap:10px}.two .f{flex:1}
 #btnLayers{font-size:12px}
+/* 書く */
+#measureBar{position:absolute;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(var(--sab) + 6px);box-shadow:0 -2px 8px rgba(0,0,0,.12)}
+#measureBar .dact{flex-wrap:wrap}
+#measureHint{flex:1 1 100%;font-size:12px;color:#56635c;line-height:1.35}
+#measureBar .dact button{flex:1}
+#measureOut{margin-top:7px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#measureOut small{color:#56635c;font-size:12px}
+button.mini{padding:4px 8px;font-size:12px;margin-left:auto}
+#btnMeasure{font-size:12px}
+.mlab{background:none;border:none}
+.mlab span{position:absolute;left:8px;top:-26px;white-space:nowrap;background:rgba(255,255,255,.92);border:1px solid #333;border-radius:6px;padding:1px 6px;font-size:13px;font-weight:bold}
+.mlab span.el{border-color:#a000c8;color:#5a0070}
+.profcv{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px}
+.profst{margin-top:6px}
+.leaflet-control-scale-line{border-color:#333;background:rgba(255,255,255,.85);font-size:11px}
+#drawBar{position:absolute;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(var(--sab) + 6px);box-shadow:0 -2px 8px rgba(0,0,0,.12)}
+.dmodes{display:flex;gap:4px}
+.dmodes button{flex:1;padding:4px 0;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:0;border-radius:8px}
+.dmodes button b{font-size:19px;line-height:1.2}
+.dmodes button.on{background:var(--mid);border-color:var(--mid);color:#fff}
+#btnTrack.rec{background:#b3261e;border-color:#b3261e;color:#fff}
+.dsw{display:flex;gap:7px;align-items:center;margin-top:7px}
+.dsw .cs{width:28px;height:28px;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);flex:none}
+.dsw .cs.on{box-shadow:0 0 0 3px var(--acc)}
+.dsw .dsmall{padding:5px 8px;font-size:13px;margin-left:auto;white-space:nowrap}
+.dsw .dsmall+.dsmall{margin-left:0}
+.dact{display:flex;gap:6px;align-items:center;margin-top:7px}
+#drawHint{flex:1;font-size:12px;color:#56635c;line-height:1.35}
+.dact button{padding:8px 10px;white-space:nowrap}
+#map.drawfree{cursor:crosshair}
+#trackBadge{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 60px);z-index:12;background:#b3261e;color:#fff;font-size:13px;font-weight:bold;border-radius:14px;padding:4px 12px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.dtext{background:none;border:none}
+.dtext span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:bold;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.dhead{background:none;border:none}
+/* 録音 */
+.aurow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #edf1ee}
+.aurow .at{flex:1;font-size:14px}
+.aurow .at small{display:block;font-size:11px;color:#56635c}
+.aurow button{padding:6px 9px;font-size:13px}
+.recbtn{margin-top:8px;width:100%;padding:10px}
+.recbox{text-align:center}
+.recdot{width:18px;height:18px;border-radius:50%;background:#e60000;margin:4px auto;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+.rectime{font-size:34px;font-weight:bold;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.tag.au{background:#e8f0fb;color:#1f4f8f}
 .tag{display:inline-block;font-size:11px;border-radius:6px;padding:0 5px;margin-left:4px;background:#fdecea;color:#b3261e;font-weight:normal}
 .tag.off{background:#eee;color:#666}
 .sec{font-size:13px;font-weight:bold;color:var(--mid);margin:18px 0 6px}
@@ -838,13 +883,18 @@ input[type=range]{width:100%;height:30px}
     <button id="btnLocate" class="mb" aria-label="現在地">◎</button>
     <button id="btnBase" class="mb" aria-label="背景地図">地図</button>
     <button id="btnLayers" class="mb" aria-label="重ねるデータ">重ね</button>
+    <button id="btnMeasure" class="mb" aria-label="測る">測る</button>
   </div>
   <div id="gpsInfo" hidden></div>
+  <div id="trackBadge" hidden></div>
+  <div id="drawBar" hidden></div>
+  <div id="measureBar" hidden></div>
 
   <nav id="bottom">
     <button id="btnCamera"><span class="ic">📷</span>撮影</button>
     <button id="btnLibrary"><span class="ic">🖼️</span>写真</button>
     <button id="btnMemo"><span class="ic">💬</span>メモ</button>
+    <button id="btnDraw"><span class="ic">✏️</span>書く</button>
     <button id="btnList"><span class="ic">📋</span>一覧</button>
     <button id="btnFigure"><span class="ic">🖨️</span>図にする</button>
   </nav>
@@ -1347,7 +1397,7 @@ const GeoIO = (() => {
 <script>
 // ===== 現場写真マップ（iPhone 版）：共通の部品・保存・地図タイル =====
 'use strict';
-const APP_VERSION = '20261224-1349';
+const APP_VERSION = '20261224-1428';
 const PT = 25.4 / 72, DEG = Math.PI / 180;
 const EARTH = 40075016.686;
 const PAPERS = { A3: [297, 420], A4: [210, 297], B5: [182, 257] };
@@ -1418,7 +1468,7 @@ const DB = {
   open() {
     if (this.db) return Promise.resolve(this.db);
     return new Promise((res, rej) => {
-      const rq = indexedDB.open('genba-photo-mobile', 2);
+      const rq = indexedDB.open('genba-photo-mobile', 3);
       rq.onupgradeneeded = () => {
         const d = rq.result, has = n => d.objectStoreNames.contains(n);
         if (!has('projects')) d.createObjectStore('projects', { keyPath: 'id' });
@@ -1427,6 +1477,7 @@ const DB = {
         if (!has('meta')) d.createObjectStore('meta');
         if (!has('vdata')) d.createObjectStore('vdata');     // 重ねるベクタ（id → FeatureCollection）
         if (!has('ltiles')) d.createObjectStore('ltiles');   // 重ねるラスタのタイル（"id/z/x/y" → Blob）
+        if (!has('audio')) d.createObjectStore('audio');     // 録音（id → {blob, mime, dur}）
       };
       rq.onsuccess = () => { this.db = rq.result; res(this.db); };
       rq.onerror = () => rej(rq.error);
@@ -1532,7 +1583,7 @@ let heading = null, headingT = 0, compassOn = false;
 let placing = null;       // {text, onOk}
 
 function newProject(name) {
-  return { id: uid('pj'), name: name || '現場', created: Date.now(), updated: Date.now(), nextNo: 1, base: 'std', view: null, points: [], layers: [], fig: null };
+  return { id: uid('pj'), name: name || '現場', created: Date.now(), updated: Date.now(), nextNo: 1, base: 'std', view: null, points: [], layers: [], drawings: [], fig: null };
 }
 const pointById = id => proj.points.find(p => p.id === id);
 const photoPoints = () => proj.points.filter(p => p.kind === 'photo');
@@ -1556,15 +1607,17 @@ function saveSoon() { proj.updated = Date.now(); clearTimeout(saveTimer); saveTi
 async function saveNow() { clearTimeout(saveTimer); saveTimer = null; try { await DB.put('projects', clone(proj)); await DB.put('meta', proj.id, 'cur'); } catch (e) { console.warn(e); toast('保存できませんでした：' + e.message, 5000); } }
 async function askPersist() { try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (e) { } }
 async function openProject(id) {
+  if (typeof track !== 'undefined' && track) stopTrack();
   if (saveTimer) await saveNow();
   const p = id && await DB.get('projects', id);
   proj = p || newProject('現場1');
   proj.points.forEach(pt => { pt.photos = pt.photos || []; if (pt.inFig == null) pt.inFig = true; });
-  proj.layers = proj.layers || [];
+  proj.layers = proj.layers || []; proj.drawings = proj.drawings || [];
   selId = null; closeSheet();
   $('#projName').textContent = proj.name;
   setBase(proj.base || 'std', true);
   await applyLayers();
+  renderDrawings();
   if (proj.view) map.setView(proj.view.c, proj.view.z, { animate: false });
   else fitAll(true);
   await DB.put('meta', proj.id, 'cur');
@@ -1582,11 +1635,12 @@ function fitAll(quiet) {
 function initMap() {
   map = L.map('map', { zoomControl: false, attributionControl: true, maxZoom: 19, minZoom: 4, tap: false }).setView([36.2, 138.2], 5);
   map.attributionControl.setPrefix('');
+  L.control.scale({ metric: true, imperial: false, position: 'bottomleft', maxWidth: 120 }).addTo(map);
   areaLayer = L.layerGroup().addTo(map);
   markLayer = L.layerGroup().addTo(map);
   map.on('moveend', () => { if (proj) { proj.view = { c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom() }; saveSoon(); } });
   map.on('dragstart', () => { if (follow) { follow = false; $('#btnLocate').classList.remove('on'); } });
-  map.on('click', () => { if (!placing && selId) closeSheet(); });
+  map.on('click', () => { if (!placing && !drawMode && !measureMode && selId) closeSheet(); });
 }
 function setBase(key, quiet) {
   proj.base = key;
@@ -1632,7 +1686,7 @@ function drawMarks() {
     if (p.lat == null) return;
     const on = p.id === selId;
     const m = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'pmark', html: markHtml(p, on), iconSize: [0, 0] }), zIndexOffset: on ? 1000 : (p.kind === 'memo' ? 500 : 0), keyboard: false });
-    m.on('click', e => { L.DomEvent.stopPropagation(e); if (!placing) openSheet(p.id); });
+    m.on('click', e => { L.DomEvent.stopPropagation(e); if (!placing && !drawMode && !measureMode) openSheet(p.id); });
     m.addTo(markLayer);
   });
 }
@@ -1652,11 +1706,13 @@ function startGps(center) {
       gpsMarker = L.circleMarker([gps.lat, gps.lng], { radius: 7, color: '#fff', weight: 2.5, fillColor: '#2a7de1', fillOpacity: 1, interactive: false }).addTo(map);
     } else { gpsMarker.setLatLng([gps.lat, gps.lng]); gpsCircle.setLatLng([gps.lat, gps.lng]).setRadius(gps.acc); }
     if (follow) map.setView([gps.lat, gps.lng], Math.max(map.getZoom(), 16), { animate: false });
+    onTrackGps(gps);
   }, err => {
     $('#gpsInfo').textContent = err.code === 1 ? '位置の利用が許可されていません' : 'GPS が取れません';
   }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 60000 });
 }
 function stopGps() {
+  if (track) { follow = false; $('#btnLocate').classList.remove('on'); toast('軌跡を記録中なので、GPS は止めずに追いかけるのだけやめました'); return; }
   if (gpsWatch != null) navigator.geolocation.clearWatch(gpsWatch);
   gpsWatch = null; follow = false; $('#btnLocate').classList.remove('on'); $('#gpsInfo').hidden = true;
   if (gpsMarker) { map.removeLayer(gpsMarker); map.removeLayer(gpsCircle); gpsMarker = gpsCircle = null; }
@@ -1747,6 +1803,8 @@ function exifTime(s) { const m = String(s).match(/(\d{4})[:\-](\d\d)[:\-](\d\d)[
 
 // ---------- 十字で位置を決める ----------
 function startPlacing(text, onOk, start) {
+  if (drawMode) exitDraw();
+  if (measureMode) exitMeasure();
   placing = { onOk };
   if (start) map.setView(start, Math.max(map.getZoom(), 16), { animate: false });
   $('#placeText').textContent = text;
@@ -1792,6 +1850,7 @@ async function openSheet(id, photoId) {
   }
   body.append(el('div', { class: 'lbl' }, memo ? 'メモの内容' : 'コメント（図では写真の下の欄に入ります）'));
   body.append(el('textarea', { rows: 3, placeholder: memo ? '例：右岸の斜面が崩れている' : '例：堰堤の上流に土砂が溜まっている', oninput: e => { p.comment = e.target.value; saveSoon(); if (memo) drawMarks(); } }, p.comment));
+  body.append(audioSection(p));
   body.append(el('label', { class: 'chk' }, el('input', { type: 'checkbox', checked: p.inFig, onchange: e => { p.inFig = e.target.checked; saveSoon(); } }), '図に入れる'));
   body.append(el('div', { class: 'btnrow' },
     el('button', { onclick: () => startPlacing('地図を動かして、十字の位置に合わせてください', ll => { p.lat = ll.lat; p.lng = ll.lng; p.posSrc = 'manual'; p.acc = null; saveSoon(); drawMarks(); openSheet(p.id); }, p.lat != null ? [p.lat, p.lng] : null) }, '📍 位置を直す'),
@@ -1801,6 +1860,7 @@ async function openSheet(id, photoId) {
 }
 async function deletePoint(p) {
   for (const ph of p.photos) await deleteImage(ph.id);
+  await deleteAudios(p);
   proj.points = proj.points.filter(x => x !== p);
   saveSoon(); closeSheet(); drawMarks(); toast('消しました');
 }
@@ -1877,8 +1937,14 @@ function closePage() { $('#page').hidden = true; if (pageOnBack) { const f = pag
 async function openList() {
   const pts = proj.points.slice().sort((a, b) => sortKey(a) - sortKey(b));
   const nPh = allPhotos().length;
+  const drs = (proj.drawings || []).slice();
   openPage(`一覧（${photoPoints().length} 地点・${nPh} 枚）`, async b => {
-    if (!pts.length) { b.append(el('div', { class: 'note', style: 'padding:20px 4px' }, 'まだ地点がありません。下の「撮影」か「写真」から始めてください。')); return; }
+    if (!pts.length && !drs.length) { b.append(el('div', { class: 'note', style: 'padding:20px 4px' }, 'まだ地点がありません。下の「撮影」か「写真」から始めてください。')); return; }
+    const setAll = v => { proj.points.forEach(p => { p.inFig = v; }); (proj.drawings || []).forEach(d => { d.inFig = v; }); saveSoon(); openList(); };
+    b.append(el('div', { class: 'note', style: 'margin:2px 0 0' }, 'チェックしたものが図に入ります。'));
+    b.append(el('div', { class: 'btnrow', style: 'margin-top:6px' }, el('button', { onclick: () => setAll(true) }, 'すべて図に入れる'), el('button', { onclick: () => setAll(false) }, 'すべて外す')));
+    const figChk = o => el('input', { type: 'checkbox', class: 'vis', checked: o.inFig !== false, 'aria-label': '図に入れる', onclick: e => e.stopPropagation(), onchange: e => { o.inFig = e.target.checked; saveSoon(); } });
+    if (pts.length) b.append(el('div', { class: 'sec' }, `地点・メモ（${pts.length}）`));
     for (const p of pts) {
       const memo = p.kind === 'memo';
       let thumb = el('div', { class: 'ph' }, memo ? '💬' : '📷');
@@ -1886,11 +1952,16 @@ async function openList() {
       const tags = [];
       if (p.lat == null) tags.push(el('span', { class: 'tag' }, '位置なし'));
       if (!memo && p.photos.some(ph => ph.dir == null)) tags.push(el('span', { class: 'tag' }, '向きなし'));
-      if (!p.inFig) tags.push(el('span', { class: 'tag off' }, '図に入れない'));
+      if (p.audios && p.audios.length) tags.push(el('span', { class: 'tag au' }, `🎙${p.audios.length}`));
       const t1 = memo ? `メモ　${p.name || ''}` : `${pointNumbers(p)}　${p.name || '（名前なし）'}`;
       b.append(el('div', { class: 'li', onclick: () => { closePage(); if (p.lat != null) map.setView([p.lat, p.lng], Math.max(map.getZoom(), 16)); openSheet(p.id); } },
-        thumb, el('div', { class: 'tx' }, el('div', { class: 't1' }, t1, tags), el('div', { class: 't2' }, p.comment || (memo ? '' : (p.photos[0] ? fmtDate(p.photos[0].date) : ''))))));
+        figChk(p), thumb, el('div', { class: 'tx' }, el('div', { class: 't1' }, t1, tags), el('div', { class: 't2' }, p.comment || (memo ? '' : (p.photos[0] ? fmtDate(p.photos[0].date) : ''))))));
     }
+    if (drs.length) b.append(el('div', { class: 'sec' }, `書き込み（${drs.length}）`));
+    drs.forEach(d => {
+      b.append(el('div', { class: 'li', onclick: () => { closePage(); fitToDrawing(d); setTimeout(() => drawingDlg(d), 350); } },
+        figChk(d), drawSwatch(d), el('div', { class: 'tx' }, el('div', { class: 't1' }, d.kind === 'text' ? (d.text || '文字') : (d.name || '（名前なし）')), el('div', { class: 't2' }, drawDesc(d)))));
+    });
   });
 }
 const sortKey = p => p.kind === 'memo' ? 1e9 + p.created / 1e13 : Math.min(...p.photos.map(ph => ph.n), 1e8);
@@ -1941,7 +2012,7 @@ async function renameProject() {
 }
 async function deleteProject() {
   if (!await confirmBox('この現場を消す', `「${proj.name}」と、その写真をすべて消します。元に戻せません。PC 版へ書き出していなければ、先に書き出してください。`, '消す', true)) return;
-  for (const p of proj.points) for (const ph of p.photos) await deleteImage(ph.id);
+  for (const p of proj.points) { for (const ph of p.photos) await deleteImage(ph.id); await deleteAudios(p); }
   for (const ly of proj.layers || []) await deleteLayerData(ly);
   await DB.del('projects', proj.id);
   const rest = (await DB.all('projects')).sort((a, b) => b.updated - a.updated);
@@ -1958,6 +2029,10 @@ function showHelp() {
     el('p', {}, el('b', {}, '1. 現場へ行く前（電波のある所で）'), el('br'), '現場の範囲を地図に表示し、メニューの「いま見ている範囲の地図を保存」を押します。電波がなくても、保存した範囲の地図が出ます。'),
     el('p', {}, el('b', {}, '2. 現場で'), el('br'), '「撮影」で撮ると、撮った場所に地点ができます。地点を押すと、名前・コメント・撮影方向を入れたり、写真を足したりできます。「メモ」は写真のない書き込みです。'),
     el('p', {}, el('b', {}, '撮影した写真の元の画像について'), el('br'), '「撮影」で撮った写真は、このアプリの中にだけ（長い辺 2000 画素に縮めて）保存され、「写真」アプリには残りません。元の画像も残したいときは、iPhone のカメラで撮ってから「写真」ボタンで取り込んでください。アプリの写真は、大きく表示したときの「保存・共有」で書き出せます。'),
+    el('p', {}, el('b', {}, '地図に書き込む'), el('br'), '下の「書く」で、手書き・線・面・矢印・文字を地図に書けます。「軌跡」で歩いた跡を記録します（画面をつけたままにします）。書いたものは図にも入り、押すと色や名前（凡例）を変えられます。'),
+    el('p', {}, el('b', {}, '測る（距離・標高・縦断）'), el('br'), '右上の「測る」で、押した所の間の距離、押した所の標高（国土地理院の 5m・10m メッシュ）、押した線に沿った縦断を見られます。書き込んだ線や軌跡も、押して「縦断を見る」で縦断になります。電波のない所で使うときは、地図の保存で「標高」にもチェックを入れておきます。'),
+    el('p', {}, el('b', {}, '録音・音声入力'), el('br'), '地点を開いて「録音する」で、話した内容を地点に残せます。名前やコメントは、キーボードのマイクのボタンで声でも入力できます。'),
+    el('p', {}, el('b', {}, '図に入れるものを選ぶ'), el('br'), '「一覧」のチェックで、図に入れる地点・書き込みを選びます。'),
     el('p', {}, el('b', {}, '流域界やオルソ画像を重ねる'), el('br'), '右上の「重ね」かメニューの「データを読み込む」で、shp（.shp・.dbf・.prj などを zip にまとめたもの）・GeoJSON・KML・GPX や、タイルにしたラスタの zip を読み込みます。重ねたものは図にも入ります。'),
     el('p', {}, el('b', {}, '3. 図にする'), el('br'), '「図にする」で用紙を選ぶと、写真を地図の周りに並べた図ができます。写真はドラッグで動かせます。「印刷・PDF」で AirPrint 印刷や PDF 保存ができます。'),
     el('p', {}, el('b', {}, '4. PC で仕上げる'), el('br'), 'メニューの「PC 版で開くファイルに書き出す」で .json を作り、PC 版で開くとパワポに出力できます。')), [['閉じる', true, true]]);
@@ -1975,10 +2050,13 @@ async function downloadAreaDlg() {
     const zmax = +zsel.value, zmin = Math.max(5, Math.min(zNow, zmax) - 6);
     let n = 0, mb = 0;
     for (const k in chk) if (chk[k].checked) for (let z = zmin; z <= Math.min(zmax, BASES[k].max); z++) { const t = tilesInBounds(b, z); n += t.n; mb += t.n * (k === 'photo' ? 0.035 : 0.015); }
+    if (demChk.checked) { const d = demUrlsInBounds(b).length; n += d; mb += d * 0.03; }
     info.textContent = `ズーム ${zmin}〜${zmax}、約 ${n.toLocaleString()} 枚（約 ${Math.max(1, Math.round(mb))} MB）`;
     return { n, zmin, zmax };
   };
-  const opts = el('div', {}, ['std', 'pale', 'photo'].map(k => { chk[k] = el('input', { type: 'checkbox', checked: k === 'std', onchange: calc }); return el('label', { class: 'opt' }, chk[k], BASES[k].name); }));
+  const demChk = el('input', { type: 'checkbox', checked: true, onchange: () => calc() });
+  const opts = el('div', {}, ['std', 'pale', 'photo'].map(k => { chk[k] = el('input', { type: 'checkbox', checked: k === 'std', onchange: calc }); return el('label', { class: 'opt' }, chk[k], BASES[k].name); }),
+    el('label', { class: 'opt' }, demChk, '標高（標高を調べる・縦断に使います）'));
   zsel.onchange = calc;
   const body = el('div', {}, el('div', { class: 'note' }, 'いま画面に出ている範囲の地図を、この端末に保存します。現場の範囲が画面に入るようにしてから保存してください。'), el('div', { class: 'lbl' }, '保存する地図'), opts, el('div', { class: 'lbl' }, 'どこまで詳しく（ズーム）'), zsel, info);
   calc();
@@ -1988,6 +2066,7 @@ async function downloadAreaDlg() {
   if (c.n > 12000) { toast('範囲が広すぎます。地図を拡大して範囲を狭めるか、ズームを下げてください', 5000); return; }
   const jobs = [];
   for (const k in chk) if (chk[k].checked) for (let z = c.zmin; z <= Math.min(c.zmax, BASES[k].max); z++) { const t = tilesInBounds(b, z); for (let x = t.x0; x <= t.x1; x++) for (let y = t.y0; y <= t.y1; y++) jobs.push(tileUrl(k, z, x, y)); }
+  if (demChk.checked) jobs.push(...demUrlsInBounds(b));
   askPersist();
   let done = 0, fail = 0, stop = false;
   const cache = await tileCache();
@@ -2008,7 +2087,7 @@ async function downloadAreaDlg() {
   };
   await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
   busy(false);
-  const rec = { id: uid('ar'), name: `${proj.name}（${new Date().toLocaleDateString('ja-JP')}）`, bounds: b, zmin: c.zmin, zmax: c.zmax, bases: Object.keys(chk).filter(k => chk[k].checked), count: done, date: Date.now() };
+  const rec = { id: uid('ar'), name: `${proj.name}（${new Date().toLocaleDateString('ja-JP')}）`, bounds: b, zmin: c.zmin, zmax: c.zmax, bases: Object.keys(chk).filter(k => chk[k].checked), dem: demChk.checked, count: done, date: Date.now() };
   if (done) await DB.put('areas', rec);
   drawAreas();
   toast(stop ? `途中でやめました（${done} 枚は保存済み）` : (fail ? `保存しました（取れなかった地図 ${fail} 枚）` : '地図を保存しました。電波がなくても、この範囲が出ます'), 5000);
@@ -2020,7 +2099,7 @@ async function manageAreas() {
   openPage('保存した地図', b => {
     b.append(el('div', { class: 'note' }, usage, el('br'), '保存した範囲は、地図に緑の点線で表示しています。地図を見たときに読み込んだ部分も、自動で保存しています。'));
     if (!areas.length) b.append(el('div', { class: 'note', style: 'margin-top:12px' }, 'まだ保存した地図はありません。'));
-    areas.sort((a, c) => c.date - a.date).forEach(a => b.append(el('div', { class: 'li', onclick: () => { closePage(); map.fitBounds([[a.bounds.s, a.bounds.w], [a.bounds.n, a.bounds.e]]); } }, el('div', { class: 'ph' }, '🗺️'), el('div', { class: 'tx' }, el('div', { class: 't1' }, a.name), el('div', { class: 't2' }, `${a.bases.map(k => BASES[k].name).join('・')}　ズーム ${a.zmin}〜${a.zmax}　${a.count.toLocaleString()} 枚`)))));
+    areas.sort((a, c) => c.date - a.date).forEach(a => b.append(el('div', { class: 'li', onclick: () => { closePage(); map.fitBounds([[a.bounds.s, a.bounds.w], [a.bounds.n, a.bounds.e]]); } }, el('div', { class: 'ph' }, '🗺️'), el('div', { class: 'tx' }, el('div', { class: 't1' }, a.name), el('div', { class: 't2' }, `${a.bases.map(k => BASES[k].name).concat(a.dem ? ['標高'] : []).join('・')}　ズーム ${a.zmin}〜${a.zmax}　${a.count.toLocaleString()} 枚`)))));
     b.append(el('div', { class: 'btnrow' }, el('button', { class: 'danger', onclick: async () => {
       if (!await confirmBox('保存した地図をすべて消す', '端末に保存した地図をすべて消します。電波のない所では地図が出なくなります。写真やメモは消えません。', '消す', true)) return;
       await caches.delete(TILE_CACHE); _tileCache = null;
@@ -2038,6 +2117,9 @@ async function boot() {
   $('#pageBack').onclick = closePage;
   $('#btnLocate').onclick = () => { if (follow) stopGps(); else startGps(true); };
   $('#btnBase').onclick = () => { const ks = Object.keys(BASES), k = ks[(ks.indexOf(proj.base) + 1) % ks.length]; setBase(k); toast('背景：' + BASES[k].name); };
+  initDraw(); initMeasure();
+  $('#btnDraw').onclick = enterDraw;
+  $('#btnMeasure').onclick = () => { if (measureMode) exitMeasure(); else enterMeasure(); };
   $('#btnLayers').onclick = () => openLayers();
   $('#inpData').onchange = e => { if (e.target.files.length) importDataFiles(e.target.files); };
   $('#btnCamera').onclick = () => pickPhotos(true);
@@ -2446,6 +2528,564 @@ function drawVectorLayer(ctx, ly) {
 
 </script>
 <script>
+// ===== 現場写真マップ（iPhone 版）：地図に書き込む（手書き・線・面・矢印・文字・GPS の軌跡）と録音 =====
+// 書き込みは緯度経度で持つので、縮尺や用紙を変えても地形に合ったまま。図にも入り、PC 版へも渡る
+//   drawing：{id, kind:'line'|'polygon'|'arrow'|'text'|'track', free, name, pts:[[lat,lng]], text, style:{color,width,dash,fillOpacity,size}, inFig, legend, created}
+'use strict';
+const DRAW_NAMES = { line: '線', polygon: '面', arrow: '矢印', text: '文字', track: 'GPS の軌跡' };
+const DRAW_DEF_NAME = { line: '線', polygon: '範囲', arrow: '矢印', text: '', track: '歩いた跡' };
+const DRAW_COLORS = ['#e60000', '#0050dc', '#00963c', '#ff8c00', '#a000c8', '#000000'];
+const DRAW_WIDTHS = [[1, '細'], [2, '中'], [3.5, '太']];
+const DRAW_DASHES = [['solid', '実線'], ['dash', '破線'], ['sysDot', '点線']];
+const DRAW_HINTS = {
+  free: '指でなぞって書きます。書き始めの近くで書き終えると、囲み（面）になります。地図を動かすときは 2 本指で。',
+  line: '押した所を順に結びます。終わったら「確定」。',
+  polygon: '囲む所を順に押します。3 点以上で「確定」。',
+  arrow: '矢印の元を押し、次に先を押します。',
+  text: '文字を置く所を押します。',
+};
+let drawGroup = null, drawMode = null, lastDrawMode = 'free', drawTmp = null, drawUndo = [];
+const drawStyle = { color: '#e60000', width: 2, dash: 'solid' };
+let track = null;          // {id, dist, wake}
+const r7 = v => Math.round(v * 1e7) / 1e7;
+const drawingById = id => (proj.drawings || []).find(d => d.id === id);
+
+// ---------- 地図に出す ----------
+function arrowHeadIcon(a, b, color, wPx) {
+  const p1 = map.project(a, 20), p2 = map.project(b, 20), deg = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
+  const len = Math.max(12, wPx * 4), half = Math.max(6, wPx * 2), S = len + 4;
+  return L.divIcon({ className: 'dhead', iconSize: [0, 0], html: `<svg width="${S * 2}" height="${S * 2}" viewBox="${-S} ${-S} ${S * 2} ${S * 2}" style="position:absolute;left:${-S}px;top:${-S}px;transform:rotate(${f2(deg)}deg);overflow:visible"><polygon points="0,0 ${-len},${half} ${-len},${-half}" fill="${color}" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>` });
+}
+function renderDrawings() {
+  if (!map) return;
+  if (!drawGroup) drawGroup = L.layerGroup().addTo(map);
+  drawGroup.clearLayers();
+  (proj.drawings || []).forEach(d => {
+    const s = d.style, w = Math.max(1.5, s.width * 1.33), ll = d.pts;
+    const click = e => { L.DomEvent.stopPropagation(e); if (!drawMode && !placing) drawingDlg(d); };
+    if (d.kind === 'text') {
+      if (!ll[0]) return;
+      const m = L.marker(ll[0], { icon: L.divIcon({ className: 'dtext', iconSize: [0, 0], html: `<span style="color:${s.color};font-size:${Math.round((s.size || 11) * 1.45)}px">${esc(d.text || '')}</span>` }), keyboard: false });
+      m.on('click', click); m.addTo(drawGroup); return;
+    }
+    if (ll.length < 2) return;
+    const opt = { color: s.color, weight: w, dashArray: dashPx(s.dash, w), lineCap: d.kind === 'arrow' ? 'butt' : 'round', lineJoin: 'round', interactive: false };
+    if (d.kind === 'polygon') L.polygon(ll, Object.assign(opt, { fill: true, fillColor: s.color, fillOpacity: s.fillOpacity != null ? s.fillOpacity : 0.15 })).addTo(drawGroup);
+    else L.polyline(ll, opt).addTo(drawGroup);
+    const hit = (d.kind === 'polygon' ? L.polygon : L.polyline)(ll, { weight: 20, opacity: 0, fill: d.kind === 'polygon', fillOpacity: 0, interactive: true });
+    hit.on('click', click); hit.addTo(drawGroup);
+    if (d.kind === 'arrow') L.marker(ll[ll.length - 1], { icon: arrowHeadIcon(ll[ll.length - 2], ll[ll.length - 1], s.color, w), interactive: false, keyboard: false }).addTo(drawGroup);
+    if (d.kind === 'track') L.circleMarker(ll[0], { radius: 4, color: '#fff', weight: 1.5, fillColor: s.color, fillOpacity: 1, interactive: false }).addTo(drawGroup);
+  });
+}
+
+// ---------- 書くモード ----------
+function initDraw() {
+  const bar = $('#drawBar');
+  const modes = el('div', { class: 'dmodes' }, [['free', '〜', '手書き'], ['line', '／', '線'], ['polygon', '▱', '面'], ['arrow', '➜', '矢印'], ['text', 'Ａ', '文字']].map(([m, ic, t]) => el('button', { 'data-m': m, onclick: () => setDrawMode(m) }, el('b', {}, ic), t)),
+    el('button', { id: 'btnTrack', onclick: toggleTrack }, el('b', {}, '👣'), '軌跡'));
+  const sw = el('div', { class: 'dsw' });
+  DRAW_COLORS.forEach(c => sw.append(el('button', { class: 'cs', 'data-c': c, style: `background:${c}`, 'aria-label': c, onclick: () => { drawStyle.color = c; drawBarState(); } })));
+  sw.append(el('button', { id: 'drawW', class: 'dsmall', onclick: () => { const i = DRAW_WIDTHS.findIndex(x => x[0] === drawStyle.width); drawStyle.width = DRAW_WIDTHS[(i + 1) % DRAW_WIDTHS.length][0]; drawBarState(); } }));
+  sw.append(el('button', { id: 'drawD', class: 'dsmall', onclick: () => { const i = DRAW_DASHES.findIndex(x => x[0] === drawStyle.dash); drawStyle.dash = DRAW_DASHES[(i + 1) % DRAW_DASHES.length][0]; drawBarState(); } }));
+  const act = el('div', { class: 'dact' }, el('div', { id: 'drawHint' }),
+    el('button', { id: 'drawUndo', onclick: drawUndoStep }, '元に戻す'),
+    el('button', { id: 'drawOk', class: 'primary', onclick: () => finishTmp(true) }, '確定'),
+    el('button', { id: 'drawDone', onclick: exitDraw }, '終わる'));
+  bar.append(modes, sw, act);
+  $('#trackBadge').onclick = () => { if (track) confirmBox('軌跡の記録', `記録を止めますか？（いま ${Math.round(track.dist)} m）`, '止める').then(ok => { if (ok) stopTrack(); }); };
+  // 手書き：指の動きをそのまま線にする
+  const mc = $('#map'); let free = null;
+  mc.addEventListener('pointerdown', e => {
+    if (drawMode !== 'free') return;
+    if (free) { if (free.layer) map.removeLayer(free.layer); free = null; return; }   // 2 本目の指：書くのをやめる（地図を動かす）
+    if (e.target.closest('.leaflet-control')) return;
+    e.preventDefault(); e.stopPropagation();
+    const ll = map.mouseEventToLatLng(e);
+    free = { id: e.pointerId, pts: [ll], px: [[e.clientX, e.clientY]], layer: L.polyline([ll], { color: drawStyle.color, weight: Math.max(1.5, drawStyle.width * 1.33), lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map) };
+  }, true);
+  mc.addEventListener('pointermove', e => {
+    if (!free || e.pointerId !== free.id) return;
+    e.preventDefault(); e.stopPropagation();
+    const l = free.px[free.px.length - 1];
+    if (Math.hypot(e.clientX - l[0], e.clientY - l[1]) < 3) return;
+    const ll = map.mouseEventToLatLng(e); free.pts.push(ll); free.px.push([e.clientX, e.clientY]); free.layer.addLatLng(ll);
+  }, true);
+  const up = e => {
+    if (!free || e.pointerId !== free.id) return;
+    e.stopPropagation();
+    const f = free; free = null; map.removeLayer(f.layer);
+    if (f.px.length < 3) return;
+    const keep = simplifyIdx(f.px, 1.5), pts = keep.map(i => f.pts[i]);
+    const a = f.px[0], b = f.px[f.px.length - 1], closed = f.px.length >= 8 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 28;
+    createDrawing(closed ? 'polygon' : 'line', pts, { free: true });
+  };
+  mc.addEventListener('pointerup', up, true); mc.addEventListener('pointercancel', up, true);
+  map.on('click', e => { if (drawMode && drawMode !== 'free') onDrawTap(e.latlng); });
+}
+// 点を間引く（Douglas-Peucker、画面の px で）
+function simplifyIdx(px, tol) {
+  const keep = new Set([0, px.length - 1]);
+  const rec = (a, b) => {
+    let mx = 0, mi = -1; const [x1, y1] = px[a], [x2, y2] = px[b], L_ = Math.hypot(x2 - x1, y2 - y1) || 1;
+    for (let i = a + 1; i < b; i++) { const d = Math.abs((x2 - x1) * (y1 - px[i][1]) - (x1 - px[i][0]) * (y2 - y1)) / L_; if (d > mx) { mx = d; mi = i; } }
+    if (mx > tol) { keep.add(mi); rec(a, mi); rec(mi, b); }
+  };
+  rec(0, px.length - 1);
+  return [...keep].sort((x, y) => x - y);
+}
+function enterDraw() {
+  if (placing) return;
+  if (measureMode) exitMeasure();
+  closeSheet();
+  drawUndo = [];
+  $('#bottom').hidden = true; $('#drawBar').hidden = false; map.invalidateSize();
+  setDrawMode(lastDrawMode);
+}
+function exitDraw() {
+  finishTmp(true);
+  drawMode = null; map.dragging.enable(); $('#map').classList.remove('drawfree');
+  $('#drawBar').hidden = true; $('#bottom').hidden = false; map.invalidateSize();
+}
+function setDrawMode(m) {
+  finishTmp(true);
+  drawMode = m; lastDrawMode = m;
+  if (m === 'free') map.dragging.disable(); else map.dragging.enable();
+  $('#map').classList.toggle('drawfree', m === 'free');
+  drawBarState();
+}
+function drawBarState() {
+  document.querySelectorAll('#drawBar .dmodes button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === drawMode));
+  document.querySelectorAll('#drawBar .dsw .cs').forEach(b => b.classList.toggle('on', b.dataset.c === drawStyle.color));
+  $('#drawW').textContent = '太さ：' + DRAW_WIDTHS.find(x => x[0] === drawStyle.width)[1];
+  $('#drawD').textContent = DRAW_DASHES.find(x => x[0] === drawStyle.dash)[1];
+  $('#btnTrack').classList.toggle('rec', !!track);
+  $('#drawHint').textContent = drawTmp && drawTmp.pts.length ? `${drawTmp.pts.length} 点。${drawMode === 'arrow' ? '矢印の先を押します。' : '続けて押すか「確定」。'}` : (DRAW_HINTS[drawMode] || '');
+  $('#drawOk').hidden = !(drawTmp && drawTmp.pts.length >= (drawMode === 'polygon' ? 3 : 2) && drawMode !== 'arrow');
+  $('#drawUndo').disabled = !(drawTmp && drawTmp.pts.length) && !drawUndo.length;
+}
+async function onDrawTap(ll) {
+  if (drawMode === 'text') {
+    const inp = el('input', { type: 'text', placeholder: '例：土砂の堆積' });
+    setTimeout(() => inp.focus(), 50);
+    if (!await modal('文字を置く', field('文字', inp), [['やめる', false], ['置く', true, true]]) || !inp.value.trim()) return;
+    createDrawing('text', [ll], { text: inp.value.trim() });
+    return;
+  }
+  if (!drawTmp) drawTmp = { kind: drawMode, pts: [], layer: L.layerGroup().addTo(map) };
+  drawTmp.pts.push(ll);
+  if (drawMode === 'arrow' && drawTmp.pts.length === 2) { const pts = drawTmp.pts; clearTmp(); createDrawing('arrow', pts); return; }
+  drawTmpPreview(); drawBarState();
+}
+function drawTmpPreview() {
+  const t = drawTmp; t.layer.clearLayers();
+  const st = { color: drawStyle.color, weight: Math.max(1.5, drawStyle.width * 1.33), dashArray: '6 5', interactive: false };
+  if (t.pts.length >= 2) (t.kind === 'polygon' ? L.polygon(t.pts, Object.assign(st, { fillOpacity: 0.1 })) : L.polyline(t.pts, st)).addTo(t.layer);
+  t.pts.forEach(p => L.circleMarker(p, { radius: 5, color: '#fff', weight: 2, fillColor: drawStyle.color, fillOpacity: 1, interactive: false }).addTo(t.layer));
+}
+function clearTmp() { if (drawTmp) map.removeLayer(drawTmp.layer); drawTmp = null; }
+function finishTmp(commit) {
+  if (!drawTmp) return;
+  const t = drawTmp; clearTmp();
+  if (commit && t.kind !== 'arrow' && t.pts.length >= (t.kind === 'polygon' ? 3 : 2)) createDrawing(t.kind, t.pts);
+  if (drawMode) drawBarState();
+}
+function drawUndoStep() {
+  if (drawTmp && drawTmp.pts.length) { drawTmp.pts.pop(); if (!drawTmp.pts.length) clearTmp(); else drawTmpPreview(); drawBarState(); return; }
+  const id = drawUndo.pop(); if (!id) return;
+  proj.drawings = proj.drawings.filter(d => d.id !== id); saveSoon(); renderDrawings(); drawBarState();
+}
+function createDrawing(kind, pts, extra) {
+  const d = Object.assign({
+    id: uid('dr'), kind, free: false, name: DRAW_DEF_NAME[kind], pts: pts.map(p => Array.isArray(p) ? [r7(p[0]), r7(p[1])] : [r7(p.lat), r7(p.lng)]), text: '',
+    style: { color: drawStyle.color, width: drawStyle.width, dash: drawStyle.dash, fillOpacity: kind === 'polygon' ? 0.15 : 0, size: 11 },
+    inFig: true, legend: kind !== 'text', created: Date.now(),
+  }, extra || {});
+  if (d.free && kind === 'line') d.name = '手書き';
+  (proj.drawings = proj.drawings || []).push(d);
+  drawUndo.push(d.id);
+  saveSoon(); renderDrawings(); if (drawMode) drawBarState();
+  return d;
+}
+
+// ---------- GPS の軌跡 ----------
+function toggleTrack() { if (track) stopTrack(); else startTrack(); }
+async function startTrack() {
+  startGps(false);
+  const keep = drawStyle.color; drawStyle.color = '#0050dc';
+  const d = createDrawing('track', []); drawStyle.color = keep;
+  drawUndo.pop();
+  track = { id: d.id, dist: 0, wake: null };
+  try { if (navigator.wakeLock) track.wake = await navigator.wakeLock.request('screen'); } catch (e) { }
+  $('#trackBadge').hidden = false; $('#trackBadge').textContent = '● 軌跡を記録中　0 m';
+  if (drawMode) drawBarState();
+  toast('軌跡の記録を始めました。画面を消すと記録が止まるので、つけたままにしてください', 5000);
+  if (gps) onTrackGps(gps);
+}
+function onTrackGps(g) {
+  if (!track || !g || g.acc > 40) return;
+  const d = drawingById(track.id); if (!d) { track = null; $('#trackBadge').hidden = true; return; }
+  const last = d.pts[d.pts.length - 1];
+  if (last) { const m = map.distance(last, [g.lat, g.lng]); if (m < Math.max(5, g.acc * 0.5)) return; track.dist += m; }
+  d.pts.push([r7(g.lat), r7(g.lng)]);
+  $('#trackBadge').textContent = `● 軌跡を記録中　${Math.round(track.dist)} m`;
+  saveSoon(); renderDrawings();
+}
+function stopTrack() {
+  if (!track) return;
+  const d = drawingById(track.id);
+  if (track.wake) try { track.wake.release(); } catch (e) { }
+  track = null; $('#trackBadge').hidden = true;
+  if (d && d.pts.length < 2) { proj.drawings = proj.drawings.filter(x => x !== d); toast('動いた距離が短いので、軌跡は残しませんでした'); }
+  else toast('軌跡を残しました（一覧の「書き込み」にあります）');
+  saveSoon(); renderDrawings(); if (drawMode) drawBarState();
+}
+document.addEventListener('visibilitychange', async () => { if (!document.hidden && track && navigator.wakeLock) { try { track.wake = await navigator.wakeLock.request('screen'); } catch (e) { } } });
+
+// ---------- 書き込みの設定 ----------
+function drawLength(d) { let m = 0; for (let i = 1; i < d.pts.length; i++) m += map.distance(d.pts[i - 1], d.pts[i]); return m; }
+function drawArea(d) {
+  const R = 6378137, p = d.pts.map(c => [c[1] * DEG * R * Math.cos(d.pts[0][0] * DEG), c[0] * DEG * R]); let a = 0;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += (p[j][0] + p[i][0]) * (p[j][1] - p[i][1]);
+  return Math.abs(a / 2);
+}
+function drawDesc(d) {
+  const kind = d.free ? (d.kind === 'polygon' ? '手書き（囲み）' : '手書き') : DRAW_NAMES[d.kind];
+  if (d.kind === 'text') return kind;
+  if (d.kind === 'polygon' && d.pts.length >= 3) { const a = drawArea(d); return `${kind}　約 ${a >= 10000 ? (a / 10000).toFixed(2) + ' ha' : Math.round(a).toLocaleString() + ' m²'}`; }
+  return `${kind}　約 ${Math.round(drawLength(d)).toLocaleString()} m`;
+}
+function drawSwatch(d) {
+  const s = d.style, dash = s.dash !== 'solid' ? `stroke-dasharray="${dashPx(s.dash, 2)}"` : '', sw = Math.max(2, s.width * 1.5);
+  const inner = d.kind === 'text' ? `<text x="32" y="30" font-size="18" font-weight="bold" text-anchor="middle" fill="${s.color}">Ａ</text>`
+    : d.kind === 'polygon' ? `<path d="M10 36 L18 10 L44 8 L56 30 L34 42 Z" fill="${s.color}" fill-opacity="${s.fillOpacity || 0}" stroke="${s.color}" stroke-width="${sw}" ${dash}/>`
+      : d.kind === 'arrow' ? `<path d="M8 38 L46 14" stroke="${s.color}" stroke-width="${sw}" ${dash}/><polygon points="56,8 40,12 48,24" fill="${s.color}"/>`
+        : `<path d="M6 34 C18 6, 30 44, 58 12" fill="none" stroke="${s.color}" stroke-width="${sw}" ${dash}/>`;
+  return el('div', { class: 'ph sw', html: `<svg width="64" height="48" viewBox="0 0 64 48">${inner}</svg>` });
+}
+function fitToDrawing(d) {
+  if (!d.pts.length) return;
+  if (d.pts.length === 1) map.setView(d.pts[0], Math.max(map.getZoom(), 16)); else map.fitBounds(d.pts, { padding: [40, 40], maxZoom: 17 });
+}
+async function drawingDlg(d) {
+  const live = () => { saveSoon(); renderDrawings(); };
+  const s = d.style;
+  const body = el('div', {});
+  if (d.kind === 'text') {
+    body.append(field('文字', el('input', { type: 'text', value: d.text, oninput: e => { d.text = e.target.value; live(); } })));
+    body.append(rangeField('文字の大きさ', () => s.size || 11, v => { s.size = v; live(); }, 6, 24, 1, v => v + ' pt'));
+  } else body.append(field('名前（凡例に出る名前。例：崩壊範囲、土砂の流れ）', el('input', { type: 'text', value: d.name, oninput: e => { d.name = e.target.value; saveSoon(); } })));
+  body.append(el('div', { class: 'note' }, drawDesc(d)));
+  body.append(colorField('色', () => s.color, c => { s.color = c; live(); }));
+  if (d.kind !== 'text') {
+    const w = el('select', { onchange: e => { s.width = +e.target.value; live(); } }, [0.5, 1, 1.5, 2, 3, 3.5, 5].map(v => el('option', { value: v }, v + ' pt'))); w.value = String(s.width);
+    const ds = el('select', { onchange: e => { s.dash = e.target.value; live(); } }, Object.keys(DASHES).map(k => el('option', { value: k }, DASHES[k]))); ds.value = s.dash;
+    body.append(el('div', { class: 'two' }, field('線の太さ', w), field('線の種類', ds)));
+  }
+  if (d.kind === 'polygon') body.append(rangeField('塗りの濃さ', () => s.fillOpacity || 0, v => { s.fillOpacity = v; live(); }, 0, 0.8, 0.05, v => Math.round(v * 100) + '%'));
+  body.append(el('label', { class: 'opt' }, el('input', { type: 'checkbox', checked: d.inFig !== false, onchange: e => { d.inFig = e.target.checked; saveSoon(); } }), '図に入れる'));
+  if (d.kind !== 'text') body.append(el('label', { class: 'opt' }, el('input', { type: 'checkbox', checked: d.legend !== false, onchange: e => { d.legend = e.target.checked; saveSoon(); } }), '図の凡例に出す'));
+  const canProf = ['line', 'track', 'arrow'].includes(d.kind) && d.pts.length >= 2;
+  const r = await modal(d.free ? '手書き' : DRAW_NAMES[d.kind], body, [['この場所を表示', 'fit'], canProf ? ['縦断を見る', 'prof'] : null, ['消す', 'del', 'danger'], ['閉じる', null, true]].filter(Boolean));
+  if (r === 'fit') { if (!$('#page').hidden) closePage(); fitToDrawing(d); }
+  if (r === 'prof') showProfile(d.pts, d.name || '縦断');
+  if (r === 'del' && await confirmBox('書き込みを消す', 'この書き込みを消しますか？', '消す', true)) {
+    if (track && track.id === d.id) stopTrack();
+    proj.drawings = proj.drawings.filter(x => x !== d); live();
+    if (!$('#page').hidden && $('#pageTitle').textContent.startsWith('一覧')) openList();
+  }
+}
+
+// ---------- 図に描く（ctx は 1 単位＝1mm） ----------
+function drawDrawingFig(ctx, d) {
+  const s = d.style;
+  if (d.kind === 'text') { if (!d.pts[0] || !d.text) return; const p = llToMM(d.pts[0][0], d.pts[0][1]); strokeText(ctx, d.text, p[0], p[1], s.size || 11, { halo: true, bold: true, align: 'center', color: s.color }); return; }
+  if (d.pts.length < 2) return;
+  const w = s.width * PT, pat = DASH_PAT[s.dash], P = d.pts.map(c => llToMM(c[0], c[1]));
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = d.kind === 'arrow' ? 'butt' : 'round';
+  ctx.setLineDash(pat ? pat.map(v => v * Math.max(w, 0.3)) : []); ctx.strokeStyle = s.color; ctx.lineWidth = w;
+  let head = null;
+  if (d.kind === 'arrow') { const a = P[P.length - 2], b = P[P.length - 1]; head = arrowHeadPts(a[0], a[1], b[0], b[1], w); }
+  ctx.beginPath();
+  P.forEach((p, i) => { const q = head && i === P.length - 1 ? head.back : p; if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+  if (d.kind === 'polygon') { ctx.closePath(); if (s.fillOpacity) { ctx.globalAlpha = s.fillOpacity; ctx.fillStyle = s.color; ctx.fill('evenodd'); ctx.globalAlpha = 1; } }
+  ctx.stroke(); ctx.setLineDash([]);
+  if (head) { poly(ctx, head.pts); ctx.fillStyle = s.color; ctx.fill(); }
+  ctx.restore();
+}
+// 凡例：名前・形・色・線が同じものは 1 つにまとめる
+function drawLegendItems() {
+  const seen = new Set(), out = [];
+  (proj.drawings || []).forEach(d => {
+    if (d.inFig === false || d.legend === false || d.kind === 'text' || !d.name || d.pts.length < 2) return;
+    const k = [d.name, d.kind, d.style.color, d.style.dash, d.style.width].join('|');
+    if (!seen.has(k)) { seen.add(k); out.push({ kind: 'draw', d, label: d.name }); }
+  });
+  return out;
+}
+function drawDrawSym(ctx, d, x, y, w, h) {
+  const s = d.style, lw = s.width * PT, pat = DASH_PAT[s.dash];
+  ctx.save(); ctx.setLineDash(pat ? pat.map(v => v * Math.max(lw, 0.3)) : []); ctx.strokeStyle = s.color; ctx.lineWidth = lw; ctx.lineCap = 'butt';
+  if (d.kind === 'polygon') { if (s.fillOpacity) { ctx.globalAlpha = s.fillOpacity; ctx.fillStyle = s.color; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1; } ctx.strokeRect(x, y, w, h); }
+  else if (d.kind === 'arrow') { const ah = arrowHeadPts(x, y + h / 2, x + w, y + h / 2, lw); ctx.beginPath(); ctx.moveTo(x, y + h / 2); ctx.lineTo(ah.back[0], ah.back[1]); ctx.stroke(); ctx.setLineDash([]); poly(ctx, ah.pts); ctx.fillStyle = s.color; ctx.fill(); }
+  else { ctx.beginPath(); ctx.moveTo(x, y + h / 2); ctx.lineTo(x + w, y + h / 2); ctx.stroke(); }
+  ctx.restore();
+}
+
+// ---------- PC 版へ（線・面・軌跡は「描いた線・面」、矢印は矢印、文字は地名の部品） ----------
+function drawingsForPC() {
+  const layers = [], data = {}, parts = [];
+  (proj.drawings || []).forEach(d => {
+    const s = d.style;
+    if (d.kind === 'arrow' && d.pts.length >= 2) { parts.push({ id: uid('pt'), type: 'arrow', anchor: 'map', page: 'pg1', pts: [d.pts[d.pts.length - 2], d.pts[d.pts.length - 1]], color: s.color, width: s.width, dash: s.dash, head: 'end', hidden: d.inFig === false || undefined }); return; }
+    if (d.kind === 'text' && d.pts[0]) { parts.push({ id: uid('pt'), type: 'label', anchor: 'map', page: 'pg1', pts: [d.pts[0]], text: d.text, size: s.size || 11, bold: true, fg: s.color, halo: true, hidden: d.inFig === false || undefined }); return; }
+    if (d.pts.length < 2) return;
+    const poly_ = d.kind === 'polygon', coords = d.pts.map(c => [c[1], c[0]]);
+    const id = uid('ly');
+    layers.push({ id, name: d.name || (poly_ ? '範囲' : '線'), kind: poly_ ? 'polygon' : 'line', visible: d.inFig !== false, legend: d.legend !== false, drawn: true, labelField: '', labelSize: 8, labelColor: '#000000', fields: [],
+      style: { stroke: s.color, width: s.width, dash: s.dash, fill: poly_ ? s.color : 'none', fillOpacity: poly_ ? (s.fillOpacity || 0) : 1, point: 1.2 } });
+    data[id] = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: poly_ ? { type: 'Polygon', coordinates: [coords.concat([coords[0]])] } : { type: 'LineString', coordinates: coords } }] };
+  });
+  return { layers, data, parts };
+}
+
+// ---------- 録音（地点に付ける） ----------
+const fmtDur = sec => { sec = Math.round(sec); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+let audioEl = null, audioUrl = null;
+async function recordAudio(p) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { toast('この端末では録音できません'); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast('マイクの利用が許可されていません（設定で許可してください）', 4000); return; }
+  const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+  let mr;
+  try { mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); } catch (e) { stream.getTracks().forEach(t => t.stop()); toast('録音を始められませんでした'); return; }
+  const chunks = []; mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const t0 = Date.now(), tEl = el('div', { class: 'rectime' }, '0:00');
+  const iv = setInterval(() => { tEl.textContent = fmtDur((Date.now() - t0) / 1000); }, 250);
+  mr.start(1000);
+  const ok = await modal('録音中', el('div', { class: 'recbox' }, el('div', { class: 'recdot' }), tEl, el('div', { class: 'note' }, '話し終わったら「止めて保存」を押します。録音はこの地点に付きます。')), [['やめる', false], ['止めて保存', true, true]]);
+  clearInterval(iv);
+  await new Promise(res => { mr.onstop = res; try { mr.stop(); } catch (e) { res(); } });
+  stream.getTracks().forEach(t => t.stop());
+  if (!ok) return;
+  const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/mp4' }), dur = Math.max(1, Math.round((Date.now() - t0) / 1000));
+  if (!blob.size) { toast('録音できませんでした'); return; }
+  const id = uid('au');
+  await DB.put('audio', { blob, mime: blob.type, dur }, id);
+  (p.audios = p.audios || []).push({ id, dur, created: Date.now() });
+  saveSoon(); toast('録音を保存しました');
+  if (selId === p.id) openSheet(p.id);
+}
+async function playAudio(a, btn) {
+  if (audioEl && !audioEl.paused && audioEl.dataset.id === a.id) { audioEl.pause(); btn.textContent = '▶ 聞く'; return; }
+  const o = await DB.get('audio', a.id); if (!o) { toast('録音が見つかりません'); return; }
+  if (audioEl) audioEl.pause();
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = URL.createObjectURL(o.blob);
+  audioEl = new Audio(audioUrl); audioEl.dataset.id = a.id;
+  document.querySelectorAll('.aurow .play').forEach(b => { b.textContent = '▶ 聞く'; });
+  btn.textContent = '■ 止める';
+  audioEl.onended = () => { btn.textContent = '▶ 聞く'; };
+  audioEl.play().catch(() => toast('再生できませんでした'));
+}
+async function shareAudio(p, a, i) {
+  const o = await DB.get('audio', a.id); if (!o) return;
+  const ext = /webm/.test(o.mime) ? 'webm' : 'm4a';
+  await shareOrSave(o.blob, safeName(`${p.name || (p.kind === 'memo' ? 'メモ' : '地点')}_録音${i + 1}`) + '.' + ext);
+}
+async function deleteAudio(p, a) {
+  if (!await confirmBox('録音を消す', 'この録音を消しますか？', '消す', true)) return;
+  p.audios = p.audios.filter(x => x !== a); try { await DB.del('audio', a.id); } catch (e) { }
+  saveSoon(); openSheet(p.id);
+}
+function audioSection(p) {
+  const box = el('div', {}, el('div', { class: 'lbl' }, '録音（話した内容を残せます。電波がなくても使えます）'));
+  (p.audios || []).forEach((a, i) => {
+    const play = el('button', { class: 'play', onclick: e => playAudio(a, e.currentTarget) }, '▶ 聞く');
+    box.append(el('div', { class: 'aurow' }, el('span', { class: 'at' }, `🎙 録音 ${i + 1}　${fmtDur(a.dur)}`, el('small', {}, new Date(a.created).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))),
+      play, el('button', { onclick: () => shareAudio(p, a, i) }, '共有'), el('button', { class: 'danger', onclick: () => deleteAudio(p, a) }, '消す')));
+  });
+  box.append(el('button', { class: 'recbtn', onclick: () => recordAudio(p) }, '🎙 録音する'));
+  return box;
+}
+async function deleteAudios(p) { for (const a of p.audios || []) { try { await DB.del('audio', a.id); } catch (e) { } } }
+
+</script>
+<script>
+// ===== 現場写真マップ（iPhone 版）：測る（距離・標高・縦断） =====
+// 標高は国土地理院の標高タイル（DEM5A → DEM5B → DEM10B の順に、取れたもの）。地図の保存で端末にも入れられる
+'use strict';
+const DEM_SRC = [{ k: 'dem5a_png', z: 15, res: '5m メッシュ（航空レーザ）' }, { k: 'dem5b_png', z: 15, res: '5m メッシュ（写真測量）' }, { k: 'dem10b_png', z: 14, res: '10m メッシュ' }];
+const demUrl = (k, z, x, y) => `${GSI}${k}/${z}/${x}/${y}.png`;
+const demTiles = new Map();    // url → Promise<Float32Array|null>
+function demTile(src, x, y) {
+  const url = demUrl(src.k, src.z, x, y);
+  if (!demTiles.has(url)) demTiles.set(url, (async () => {
+    const b = await getTileBlob(url, true); if (!b) return null;
+    try {
+      const bm = await createImageBitmap(b), cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bm, 0, 0); if (bm.close) bm.close();
+      const px = ctx.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
+      for (let i = 0; i < 65536; i++) { const v = px[i * 4] * 65536 + px[i * 4 + 1] * 256 + px[i * 4 + 2]; h[i] = v === 8388608 ? NaN : (v < 8388608 ? v : v - 16777216) * 0.01; }
+      return h;
+    } catch (e) { return null; }
+  })());
+  if (demTiles.size > 300) demTiles.delete(demTiles.keys().next().value);
+  return demTiles.get(url);
+}
+async function elevationAt(lat, lng) {
+  for (const s of DEM_SRC) {
+    const n = Math.pow(2, s.z), fx = (lng + 180) / 360 * n, r = lat * DEG, fy = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n;
+    const x = Math.floor(fx), y = Math.floor(fy), h = await demTile(s, x, y);
+    if (!h) continue;
+    const v = h[Math.min(255, Math.floor((fy - y) * 256)) * 256 + Math.min(255, Math.floor((fx - x) * 256))];
+    if (!isNaN(v)) return { h: v, res: s.res };
+  }
+  return null;
+}
+// 地図の保存で一緒に入れる標高タイルの URL
+function demUrlsInBounds(b) {
+  const out = [];
+  for (const s of DEM_SRC) { const t = tilesInBounds(b, s.z); for (let x = t.x0; x <= t.x1; x++) for (let y = t.y0; y <= t.y1; y++) out.push(demUrl(s.k, s.z, x, y)); }
+  return out;
+}
+
+// ---------- 測るモード ----------
+const MEASURE_HINTS = { dist: '測る所を順に押します。合計の距離が出ます。', elev: '標高を調べる所を押します（何か所でも）。', prof: '縦断を見たい線を、上流から順に押します。2 点以上で「縦断を見る」。' };
+let measureMode = null, measureGroup = null, mPts = [], mElev = [];
+const fmtM = m => m >= 1000 ? (m / 1000).toFixed(2) + ' km' : Math.round(m) + ' m';
+function initMeasure() {
+  const bar = $('#measureBar');
+  bar.append(el('div', { class: 'dmodes' }, [['dist', '📏', '距離'], ['elev', '⛰️', '標高'], ['prof', '📈', '縦断']].map(([m, ic, t]) => el('button', { 'data-m': m, onclick: () => setMeasureMode(m) }, el('b', {}, ic), t))),
+    el('div', { id: 'measureOut' }),
+    el('div', { class: 'dact' }, el('div', { id: 'measureHint' }),
+      el('button', { id: 'mUndo', onclick: () => { if (measureMode === 'elev') mElev.pop(); else mPts.pop(); measureDraw(); } }, '1つ戻す'),
+      el('button', { id: 'mProf', class: 'primary', onclick: () => showProfile(mPts, '縦断') }, '縦断を見る'),
+      el('button', { onclick: exitMeasure }, '終わる')));
+  map.on('click', e => { if (measureMode) onMeasureTap(e.latlng); });
+}
+function enterMeasure() {
+  if (placing) return;
+  if (drawMode) exitDraw();
+  closeSheet();
+  if (!measureGroup) measureGroup = L.layerGroup().addTo(map);
+  $('#bottom').hidden = true; $('#measureBar').hidden = false; map.invalidateSize();
+  setMeasureMode(measureMode || 'dist');
+}
+function exitMeasure() {
+  measureMode = null; mPts = []; mElev = [];
+  if (measureGroup) measureGroup.clearLayers();
+  $('#measureBar').hidden = true; $('#bottom').hidden = false; map.invalidateSize();
+}
+function setMeasureMode(m) {
+  if (m !== measureMode) { mPts = []; mElev = []; }
+  measureMode = m;
+  document.querySelectorAll('#measureBar .dmodes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  measureDraw();
+}
+async function onMeasureTap(ll) {
+  if (measureMode === 'elev') {
+    const item = { ll, r: undefined }; mElev.push(item); measureDraw();
+    item.r = await elevationAt(ll.lat, ll.lng); measureDraw();
+    return;
+  }
+  mPts.push(ll); measureDraw();
+}
+function measureDraw() {
+  if (!measureGroup) return;
+  measureGroup.clearLayers();
+  const lab = (ll, html, cls) => L.marker(ll, { icon: L.divIcon({ className: 'mlab', iconSize: [0, 0], html: `<span class="${cls || ''}">${html}</span>` }), interactive: false, keyboard: false }).addTo(measureGroup);
+  let out = '';
+  if (measureMode === 'elev') {
+    mElev.forEach(it => {
+      L.circleMarker(it.ll, { radius: 5, color: '#fff', weight: 2, fillColor: '#a000c8', fillOpacity: 1, interactive: false }).addTo(measureGroup);
+      lab(it.ll, it.r === undefined ? '…' : it.r ? `${it.r.h.toFixed(1)} m` : '標高なし', 'el');
+    });
+    const last = mElev[mElev.length - 1];
+    out = last ? (last.r === undefined ? '標高を調べています…' : last.r ? `標高 <b>${last.r.h.toFixed(1)} m</b>　<small>${last.r.res}（国土地理院）</small>` : '<small>標高が取れません。電波のある所で調べるか、地図の保存で標高も保存してください</small>') : '';
+  } else {
+    if (mPts.length >= 2) L.polyline(mPts, { color: '#000', weight: 3, dashArray: '8 6', interactive: false }).addTo(measureGroup);
+    let tot = 0;
+    mPts.forEach((p, i) => {
+      if (i) tot += map.distance(mPts[i - 1], p);
+      L.circleMarker(p, { radius: 5, color: '#fff', weight: 2, fillColor: '#000', fillOpacity: 1, interactive: false }).addTo(measureGroup);
+      if (i) lab(p, fmtM(tot));
+    });
+    if (mPts.length >= 2) out = `${measureMode === 'prof' ? '延長' : '距離'} <b>${fmtM(tot)}</b>　<small>${mPts.length} 点</small>`;
+    if (mPts.length >= 2) out += ` <button id="mKeep" class="mini">線として残す</button>`;
+  }
+  $('#measureOut').innerHTML = out; $('#measureOut').hidden = !out;
+  const k = $('#mKeep'); if (k) k.onclick = () => { createDrawing('line', mPts.slice(), { name: measureMode === 'prof' ? '縦断測線' : '測線' }); drawUndo = []; toast('書き込みとして残しました（一覧の「書き込み」）'); };
+  $('#measureHint').textContent = MEASURE_HINTS[measureMode] || '';
+  $('#mUndo').disabled = measureMode === 'elev' ? !mElev.length : !mPts.length;
+  $('#mProf').hidden = measureMode !== 'prof' || mPts.length < 2;
+}
+
+// ---------- 縦断 ----------
+function samplePath(pts, n) {
+  const segs = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const d = map.distance(pts[i - 1], pts[i]); segs.push({ a: L.latLng(pts[i - 1]), b: L.latLng(pts[i]), d0: tot, d }); tot += d; }
+  const step = Math.max(tot / n, 1), out = [];
+  for (let s = 0; s <= tot + 1e-6; s += step) {
+    const g = segs.find(x => s <= x.d0 + x.d + 1e-6) || segs[segs.length - 1], t = g.d ? (s - g.d0) / g.d : 0;
+    out.push({ d: s, ll: L.latLng(g.a.lat + (g.b.lat - g.a.lat) * t, g.a.lng + (g.b.lng - g.a.lng) * t) });
+  }
+  if (out[out.length - 1].d < tot - 0.5) out.push({ d: tot, ll: L.latLng(pts[pts.length - 1]) });
+  return { out, tot };
+}
+const niceStep = (range, n) => { const r = range / n, e = Math.pow(10, Math.floor(Math.log10(r))); return [1, 2, 2.5, 5, 10].map(k => k * e).find(v => v >= r) || 10 * e; };
+function drawProfile(cv, prof, title) {
+  const W = cv.width, H = cv.height, ctx = cv.getContext('2d'), s = W / 1000;
+  const ok = prof.filter(p => p.h != null), hs = ok.map(p => p.h);
+  let lo = Math.min(...hs), hi = Math.max(...hs); const pad = Math.max(2, (hi - lo) * 0.1); lo -= pad; hi += pad;
+  const tot = prof[prof.length - 1].d;
+  const L_ = 78 * s, R = 20 * s, T = 46 * s, B = 54 * s, pw = W - L_ - R, ph = H - T - B;
+  const X = d => L_ + d / tot * pw, Y = h => T + (hi - h) / (hi - lo) * ph;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.font = `bold ${22 * s}px ${FONT}`; ctx.fillStyle = '#1b1b1b'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(title, L_, 22 * s);
+  ctx.font = `${17 * s}px ${FONT}`; ctx.strokeStyle = '#d5ddd8'; ctx.lineWidth = 1 * s; ctx.fillStyle = '#56635c';
+  const ys = niceStep(hi - lo, 5);
+  for (let h = Math.ceil(lo / ys) * ys; h <= hi; h += ys) { ctx.beginPath(); ctx.moveTo(L_, Y(h)); ctx.lineTo(W - R, Y(h)); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText(String(+h.toFixed(1)), L_ - 8 * s, Y(h)); }
+  const xs = niceStep(tot, 6);
+  for (let d = 0; d <= tot + 1e-6; d += xs) { ctx.beginPath(); ctx.moveTo(X(d), T); ctx.lineTo(X(d), T + ph); ctx.stroke(); ctx.textAlign = 'center'; ctx.fillText(d >= 1000 && xs >= 100 ? (d / 1000) + 'k' : String(Math.round(d)), X(d), T + ph + 18 * s); }
+  ctx.textAlign = 'center'; ctx.fillText('距離（m）', L_ + pw / 2, H - 12 * s);
+  ctx.save(); ctx.translate(18 * s, T + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('標高（m）', 0, 0); ctx.restore();
+  // 地面
+  ctx.beginPath(); let started = false;
+  prof.forEach(p => { if (p.h == null) { started = false; return; } if (!started) { ctx.moveTo(X(p.d), Y(p.h)); started = true; } else ctx.lineTo(X(p.d), Y(p.h)); });
+  ctx.strokeStyle = '#2F6F57'; ctx.lineWidth = 3 * s; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.lineTo(X(ok[ok.length - 1].d), T + ph); ctx.lineTo(X(ok[0].d), T + ph); ctx.closePath();
+  ctx.globalAlpha = 0.18; ctx.fillStyle = '#2F6F57'; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 1.2 * s; ctx.strokeRect(L_, T, pw, ph);
+}
+async function showProfile(pts, title) {
+  pts = pts.map(p => Array.isArray(p) ? L.latLng(p[0], p[1]) : p);
+  if (pts.length < 2) return;
+  const { out, tot } = samplePath(pts, 300);
+  busy(true, '標高を読み込み中…');
+  let res = null;
+  try {
+    for (let i = 0; i < out.length; i++) {
+      if (i % 20 === 0) $('#busyText').textContent = `標高を読み込み中…（${i}/${out.length}）`;
+      const r = await elevationAt(out[i].ll.lat, out[i].ll.lng); out[i].h = r ? r.h : null; if (r && !res) res = r.res;
+    }
+  } finally { busy(false); }
+  const ok = out.filter(p => p.h != null);
+  if (ok.length < 2) { toast('標高が取れません。電波のある所で見るか、地図の保存で標高も保存してください', 5000); return; }
+  const h0 = ok[0].h, h1 = ok[ok.length - 1].h, hi = Math.max(...ok.map(p => p.h)), lo = Math.min(...ok.map(p => p.h));
+  const dh = Math.abs(h0 - h1), grad = dh / tot;
+  const cv = el('canvas', { width: 1000, height: 560, class: 'profcv' });
+  drawProfile(cv, out, `${title}　延長 ${fmtM(tot)}`);
+  const stat = el('div', { class: 'note profst' },
+    `始点 ${h0.toFixed(1)} m → 終点 ${h1.toFixed(1)} m（標高差 ${dh.toFixed(1)} m）`, el('br'),
+    `最高 ${hi.toFixed(1)} m・最低 ${lo.toFixed(1)} m　平均勾配 ${grad > 0 ? '1/' + Math.round(1 / grad) + '（' + (grad * 100).toFixed(1) + '%）' : '0'}`, el('br'),
+    `標高：国土地理院 ${res}。${out.length} 点で読んでいます${out.length > ok.length ? `（取れなかった所 ${out.length - ok.length} 点）` : ''}。`);
+  const r = await modal('縦断', el('div', {}, cv, stat), [['画像を保存・共有', 'share'], ['閉じる', null, true]]);
+  if (r === 'share') { const b = await new Promise(res_ => cv.toBlob(res_, 'image/png')); await shareOrSave(b, safeName(`縦断_${title}`) + '.png'); }
+}
+
+</script>
+<script>
 // ===== 現場写真マップ（iPhone 版）：図にする（配置・描画・印刷・PDF） =====
 // 用紙上の位置は mm。PC 版と同じ決まり（余白 10mm、凡例は左下、縮尺は右下を基準）にして、そのまま PC 版で開けるようにする
 'use strict';
@@ -2549,6 +3189,7 @@ function legendItems() {
   const items = [];
   if (figItems.some(it => it.pt.lat != null)) items.push({ kind: 'marker', label: '撮影位置・方向（数字は写真番号）' });
   if (figMemos.length) items.push({ kind: 'memo', label: '現地メモ' });
+  items.push(...drawLegendItems());
   (proj.layers || []).slice().reverse().forEach(ly => { if (ly.visible && ly.legend) items.push({ kind: 'layer', ly, label: ly.name }); });
   return items;
 }
@@ -2751,6 +3392,7 @@ function drawFigure(ctx, maps, photoImg) {
   ctx.save(); ctx.beginPath(); ctx.rect(F.x, F.y, F.w, F.h); ctx.clip();
   maps.forEach(m => { if (!m.plan) return; ctx.globalAlpha = m.alpha; drawTiles(ctx, m.plan, m.srcs); ctx.globalAlpha = 1; });
   (proj.layers || []).forEach(ly => { if (ly.visible && ly.type === 'vector') drawVectorLayer(ctx, ly); });
+  (proj.drawings || []).forEach(d => { if (d.inFig !== false) drawDrawingFig(ctx, d); });
   // 引出し線
   if (FG.leader) figItems.forEach(it => {
     const f = FG.frames[it.ph.id], g = markerGeom(it); if (!f || !g) return;
@@ -2800,6 +3442,7 @@ function drawFigure(ctx, maps, photoImg) {
       const cy = y + g.lh / 2, sx = g.x + g.pad;
       if (it.kind === 'marker') { drawMarkerSym(ctx, [sx + 2, cy + 1.5], 45); strokeText(ctx, '1', sx + 0.2, cy - 1.2, g.s, { bold: true, halo: true, align: 'center' }); }
       else if (it.kind === 'layer') drawLayerSym(ctx, it.ly, sx + 0.5, cy - 2, g.symW - 1, 4);
+      else if (it.kind === 'draw') drawDrawSym(ctx, it.d, sx + 0.5, cy - 2, g.symW - 1, 4);
       else { ctx.fillStyle = '#fff'; ctx.fillRect(sx + 0.5, cy - 2, g.symW - 1, 4); ctx.strokeStyle = '#000'; ctx.lineWidth = 0.75 * PT; ctx.strokeRect(sx + 0.5, cy - 2, g.symW - 1, 4); }
       strokeText(ctx, it.label, sx + g.symW + g.gap, cy, g.s);
       y += g.lh;
@@ -3140,6 +3783,12 @@ async function exportForPC() {
       pcLayers.push(clone(rest)); layerData[ly.id] = fc;
     }
     const nRaster = (proj.layers || []).filter(l => l.type === 'raster').length;
+    // 書き込み：線・面・軌跡は「描いた線・面」、矢印・文字は部品にして渡す
+    const dr = drawingsForPC();
+    pcLayers.push(...dr.layers); Object.assign(layerData, dr.data); parts.push(...dr.parts);
+    // 録音は iPhone 版で読み直すときのために入れておく（PC 版では使わない）
+    const audio = {};
+    for (const pt of proj.points) for (const a of pt.audios || []) { const o = await DB.get('audio', a.id); if (o) audio[a.id] = { data: await blobToDataURL(o.blob), mime: o.mime, dur: o.dur }; }
     const state = {
       app: 'genba-photo-map', version: 1,
       paper: { size: FG.paper, orient: FG.orient, margin: FG.margin }, font: 'Meiryo UI',
@@ -3154,7 +3803,7 @@ async function exportForPC() {
       north: { show: FG.north.show, x: FG.north.x, y: FG.north.y, size: FG.north.size },
       exportDpi: 200, autoBind: true, pages: [{ id: 'pg1', name: '図1' }], curPage: 'pg1', nextNo: maxN + 1, seq: 1000,
     };
-    const blob = new Blob([JSON.stringify({ app: 'genba-photo-map', version: 1, state, images, layers: layerData, mobile: { version: 1, project: proj } })], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ app: 'genba-photo-map', version: 1, state, images, layers: layerData, mobile: { version: 1, project: proj, audio } })], { type: 'application/json' });
     busy(false);
     if (await shareOrSave(blob, safeName(proj.name) + '.json')) toast('書き出しました。PC 版の「開く」で開けます' + (nRaster ? `（重ねたタイル ${nRaster} 件は PC 版へは渡りません）` : ''), nRaster ? 6000 : 4000);
   } catch (e) { console.error(e); toast('書き出せませんでした：' + e.message, 5000); }
@@ -3183,6 +3832,17 @@ async function importProjectFile(file) {
       p = clone(obj.mobile.project);
       p.id = uid('pj');
       p.points.forEach(pt => pt.photos.forEach(ph => { ph.id = idMap[ph.id] || ph.id; }));
+      // 録音：ファイルに入っていれば新しい id で入れる。なければ外す
+      const au = obj.mobile.audio || {};
+      for (const pt of p.points) {
+        const keep = [];
+        for (const a of pt.audios || []) {
+          const o = au[a.id]; if (!o) continue;
+          const nid = uid('au'); await DB.put('audio', { blob: await dataURLToBlob(o.data), mime: o.mime, dur: o.dur }, nid);
+          keep.push(Object.assign({}, a, { id: nid }));
+        }
+        pt.audios = keep;
+      }
       if (p.fig && p.fig.frames) { const fr = {}; for (const k in p.fig.frames) fr[idMap[k] || k] = p.fig.frames[k]; p.fig.frames = fr; }
     } else p = fromPcState(obj.state, idMap);
     // 重ねるベクタ：ファイルに入っているものを新しい id で入れる。ラスタのタイルはファイルに入っていないので外す
@@ -3226,6 +3886,10 @@ function fromPcState(st, idMap) {
     } else if (pa.type === 'callout' && pa.anchor === 'map' && pa.pts && pa.pts[1]) {
       const lines = String(pa.text || '').split('\n');
       p.points.push({ id: uid('pt'), kind: 'memo', name: lines[0] || '', comment: lines.slice(1).join(''), lat: pa.pts[1][0], lng: pa.pts[1][1], posSrc: 'manual', inFig: true, photos: [], created: Date.now() });
+    } else if (pa.type === 'arrow' && pa.anchor === 'map' && pa.pts && pa.pts[1]) {
+      p.drawings.push({ id: uid('dr'), kind: 'arrow', free: false, name: '矢印', pts: [pa.pts[0], pa.pts[1]], text: '', style: { color: pa.color || '#e60000', width: pa.width || 2, dash: pa.dash || 'solid', fillOpacity: 0, size: 11 }, inFig: true, legend: false, created: Date.now() });
+    } else if ((pa.type === 'label' || pa.type === 'text') && pa.anchor === 'map' && pa.pts && pa.pts[0]) {
+      p.drawings.push({ id: uid('dr'), kind: 'text', free: false, name: '', pts: [pa.pts[0]], text: String(pa.text || '').replace(/\n/g, ' '), style: { color: pa.fg || '#000000', width: 2, dash: 'solid', fillOpacity: 0, size: pa.size || 11 }, inFig: true, legend: false, created: Date.now() });
     }
   });
   p.nextNo = maxN + 1;
