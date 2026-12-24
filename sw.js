@@ -1,6 +1,6 @@
 // 現場写真マップ：アプリ本体を端末に保存し、電波がなくても起動できるようにする
 // （地図タイルはアプリ側で別に保存している）
-const VERSION = '20261224-1039';
+const VERSION = '20261224-1349';
 const APP_CACHE = 'genba-app-' + VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
