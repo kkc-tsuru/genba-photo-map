@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<!-- 検索サイトに載せない（URL を知っている人だけが開く想定） -->
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1419,7 +1421,7 @@ const GeoIO = (() => {
 <script>
 // ===== 現場写真マップ（iPhone 版）：共通の部品・保存・地図タイル =====
 'use strict';
-const APP_VERSION = '20261224-1613';
+const APP_VERSION = '20261224-1702';
 const PT = 25.4 / 72, DEG = Math.PI / 180;
 const EARTH = 40075016.686;
 const PAPERS = { A3: [297, 420], A4: [210, 297], B5: [182, 257] };
@@ -2838,7 +2840,8 @@ function drawBarState() {
   document.querySelectorAll('#drawBar .dsw .cs').forEach(b => b.classList.toggle('on', b.dataset.c === drawStyle.color));
   $('#drawW').textContent = '太さ：' + DRAW_WIDTHS.find(x => x[0] === drawStyle.width)[1];
   $('#drawD').textContent = DRAW_DASHES.find(x => x[0] === drawStyle.dash)[1];
-  $('#drawHint').textContent = drawTmp && drawTmp.pts.length ? `${drawTmp.pts.length} 点。${drawMode === 'arrow' ? '矢印の先を押します。' : '続けて押すか「確定」。'}` : (DRAW_HINTS[drawMode] || '');
+  $('#drawHint').textContent = drawTmp && drawTmp.pts.length ? `${drawTmp.pts.length} 点。${drawMode === 'arrow' ? '矢印の先を押します。' : '続けて押すか「確定」。'}`
+    : drawMode === 'select' && drawSel.size ? `${drawSel.size} 件を選んでいます。もう一度押すと外れます。` : (DRAW_HINTS[drawMode] || '');
   $('#drawOk').hidden = !(drawTmp && drawTmp.pts.length >= (drawMode === 'polygon' ? 3 : 2) && drawMode !== 'arrow');
   $('#drawUndo').disabled = !(drawTmp && drawTmp.pts.length) && !drawUndo.length;
 }
