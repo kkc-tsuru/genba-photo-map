@@ -1120,6 +1120,68 @@ const Exif = (() => {
     return out;
   }
 
+  // ---------- 書き込み：JPEG に 撮影日時・位置・方向 の EXIF を付ける（縮めた写真を書き出すとき用） ----------
+  //   info = { date:'YYYY:MM:DD HH:MM:SS', lat, lon, dir }（ないものは書かない）。前からある EXIF は置き換える
+  function write(buf, info) {
+    const src = new Uint8Array(buf);
+    if (src.length < 4 || src[0] !== 0xFF || src[1] !== 0xD8) return buf;
+    const asc = s => { const b = new Uint8Array(s.length + 1); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0x7F; return b; };
+    const u32 = n => new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
+    const rat = list => { const b = new Uint8Array(list.length * 8); list.forEach(([a, d], i) => { b.set(u32(a), i * 8); b.set(u32(d), i * 8 + 4); }); return b; };
+    const dms = v => { v = Math.abs(v); const d = Math.floor(v), mf = (v - d) * 60, m = Math.floor(mf), s = Math.round((mf - m) * 60 * 10000); return rat([[d, 1], [m, 1], [s, 10000]]); };
+    // entries：[tag, type, count, bytes]（type 1=BYTE 2=ASCII 4=LONG 5=RATIONAL）
+    const block = (entries, base) => {
+      entries.sort((a, b) => a[0] - b[0]);
+      const n = entries.length, headLen = 2 + n * 12 + 4, head = new DataView(new ArrayBuffer(headLen)), datas = [];
+      let dataOff = base + headLen;
+      head.setUint16(0, n);
+      entries.forEach((e, i) => {
+        const o = 2 + i * 12, vb = e[3];
+        head.setUint16(o, e[0]); head.setUint16(o + 2, e[1]); head.setUint32(o + 4, e[2]);
+        if (vb.length <= 4) vb.forEach((x, k) => head.setUint8(o + 8 + k, x));
+        else { head.setUint32(o + 8, dataOff); datas.push(vb); dataOff += vb.length; if (vb.length % 2) { datas.push(new Uint8Array(1)); dataOff++; } }
+      });
+      head.setUint32(2 + n * 12, 0);
+      const out = new Uint8Array(dataOff - base); out.set(new Uint8Array(head.buffer), 0);
+      let p = headLen; datas.forEach(d => { out.set(d, p); p += d.length; });
+      return out;
+    };
+    const exifE = info.date && /^\d{4}:\d\d:\d\d \d\d:\d\d:\d\d$/.test(info.date) ? [[0x9003, 2, 20, asc(info.date)]] : [];
+    const gpsE = [];
+    if (isFinite(info.lat) && isFinite(info.lon) && info.lat != null && info.lon != null) {
+      gpsE.push([0x0000, 1, 4, new Uint8Array([2, 3, 0, 0])], [0x0001, 2, 2, asc(info.lat < 0 ? 'S' : 'N')], [0x0002, 5, 3, dms(info.lat)], [0x0003, 2, 2, asc(info.lon < 0 ? 'W' : 'E')], [0x0004, 5, 3, dms(info.lon)]);
+    }
+    if (info.dir != null && isFinite(info.dir)) gpsE.push([0x0010, 2, 2, asc('T')], [0x0011, 5, 1, rat([[Math.round(((+info.dir % 360) + 360) % 360 * 100), 100]])]);
+    const ifd0E = () => [[0x0131, 2, 16, asc('genba-photo-map')]];
+    // 大きさを先に求めてから、ポインタを入れる
+    const n0 = ifd0E().length + (exifE.length ? 1 : 0) + (gpsE.length ? 1 : 0);
+    const size0 = block(ifd0E().concat(Array.from({ length: n0 - 1 }, (_, i) => [0x8769 + i, 4, 1, u32(0)])), 8).length;
+    const exifOff = 8 + size0, exifB = exifE.length ? block(exifE, exifOff) : new Uint8Array(0);
+    const gpsOff = exifOff + exifB.length, gpsB = gpsE.length ? block(gpsE, gpsOff) : new Uint8Array(0);
+    const e0 = ifd0E(); if (exifE.length) e0.push([0x8769, 4, 1, u32(exifOff)]); if (gpsE.length) e0.push([0x8825, 4, 1, u32(gpsOff)]);
+    const ifd0B = block(e0, 8);
+    const tiff = new Uint8Array(8 + ifd0B.length + exifB.length + gpsB.length);
+    tiff.set([0x4D, 0x4D, 0x00, 0x2A, 0, 0, 0, 8], 0); tiff.set(ifd0B, 8); tiff.set(exifB, 8 + ifd0B.length); tiff.set(gpsB, 8 + ifd0B.length + exifB.length);
+    const seg = new Uint8Array(4 + 6 + tiff.length), L = seg.length - 2;
+    seg.set([0xFF, 0xE1, (L >> 8) & 255, L & 255, 0x45, 0x78, 0x69, 0x66, 0, 0], 0); seg.set(tiff, 10);
+    // 前からある APP1（Exif）は外し、APP0（JFIF）があればその後ろ、なければ SOI の後ろに入れる
+    const parts = [src.subarray(0, 2)]; let off = 2, inserted = false;
+    while (off + 4 <= src.length && src[off] === 0xFF) {
+      const m = src[off + 1], len = (src[off + 2] << 8) | src[off + 3];
+      if (m === 0xDA) break;
+      const isExif = m === 0xE1 && src[off + 4] === 0x45 && src[off + 5] === 0x78;
+      if (m !== 0xE0 && !inserted) { parts.push(seg); inserted = true; }
+      if (!isExif) parts.push(src.subarray(off, off + 2 + len));
+      off += 2 + len;
+      if (m === 0xE0 && !inserted) { parts.push(seg); inserted = true; }
+    }
+    if (!inserted) parts.push(seg);
+    parts.push(src.subarray(off));
+    const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0)); let p = 0;
+    parts.forEach(x => { out.set(x, p); p += x.length; });
+    return out.buffer;
+  }
+
   // HEIC（iPhone）：ISOBMFF の meta → iinf で Exif の項目を探し、iloc で場所を得る
   function readHeif(buf) {
     const v = new DataView(buf), N = v.byteLength;
@@ -1196,7 +1258,7 @@ const Exif = (() => {
     return /heic|heix|hevc|heim|heis|mif1|msf1|avif/.test(brand);
   }
 
-  return { read, readHeif, isHeif };
+  return { read, readHeif, isHeif, write };
 })();
 
 </script>
@@ -1496,7 +1558,7 @@ const GeoIO = (() => {
 <script>
 // ===== 現場写真マップ（スマホ版）：共通の部品・保存・地図タイル =====
 'use strict';
-const APP_VERSION = '20261225-1101';
+const APP_VERSION = '20261225-1154';
 const PT = 25.4 / 72, DEG = Math.PI / 180;
 const EARTH = 40075016.686;
 const PAPERS = { A3: [297, 420], A4: [210, 297], B5: [182, 257] };
@@ -2154,6 +2216,8 @@ async function openMenu() {
       el('button', { class: 'danger', onclick: deleteProject }, 'この現場を消す')));
     b.append(el('div', { class: 'sec' }, '記録の項目・書き出し'));
     b.append(el('button', { class: 'mi', onclick: () => openFormSettings() }, `📝 記録項目と定型文（${formOf(proj).fields.length} 項目）`, el('small', {}, '種別・状況などの項目と選ぶ値、よく使う文。ひな形あり・ファイルで配れる')));
+    b.append(el('button', { class: 'mi', onclick: exportFolderDlg }, '📁 現場をフォルダで書き出す', el('small', {}, '写真（位置・方向入り）・録音・写真台帳・地点・書き込みを、現場ごとのフォルダにして zip で。すべての現場もまとめて')));
+    b.append(el('button', { class: 'mi', onclick: sharePhotosDlg }, '🖼️ 写真を写真アプリ・ギャラリーに保存', el('small', {}, '写真をまとめて共有の画面へ。「画像を保存」で端末の写真に入ります')));
     b.append(el('button', { class: 'mi', onclick: exportPointData }, '📤 地点データを書き出す', el('small', {}, 'CSV（Excel）・GeoJSON（GIS）。記録項目ごとの列で整理できます')));
     b.append(el('div', { class: 'sec' }, 'みんなで同じ現場に入る（共有）'));
     b.append(el('button', { class: 'mi', onclick: async () => { await editUserName(); openMenu(); } }, `👤 担当者名：${userName || '（まだ決めていません）'}`, el('small', {}, '地点・書き込みに「誰が記録したか」を付けます')));
@@ -3890,6 +3954,196 @@ async function renumberByTimeDlg() {
 
 </script>
 <script>
+// ===== 現場写真マップ（スマホ版）：現場をフォルダで書き出す（写真・録音・写真台帳・地点・書き込み・重ねたデータ） =====
+// 写真や録音を、ふつうのファイルとして管理したいとき用。zip の中は「現場の名前/写真/001_地点名.jpg」など。
+// 写真は長い辺 2000 画素に縮めたもの（アプリに入れたとき縮めている）。撮影日時・位置・方向は EXIF に書き戻すので、
+// PC 版や GIS・写真管理ソフトに読み込んでも位置が入る。
+'use strict';
+
+// ---------- zip を作る（圧縮なし。ファイル名は UTF-8） ----------
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+// files：[{ name, data: Uint8Array | Blob | string }]
+async function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], cd = [];
+  const d = new Date(), dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let off = 0;
+  for (const f of files) {
+    const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data instanceof Blob ? new Uint8Array(await f.data.arrayBuffer()) : f.data;
+    const nm = enc.encode(f.name), crc = crc32(data);
+    // Info-ZIP の Unicode Path（古い展開ソフト向け）
+    const up = new Uint8Array(4 + 5 + nm.length), upv = new DataView(up.buffer);
+    upv.setUint16(0, 0x7075, true); upv.setUint16(2, 5 + nm.length, true); up[4] = 1; upv.setUint32(5, crc32(nm), true); up.set(nm, 9);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, up.length, true);
+    parts.push(new Uint8Array(lh.buffer), nm, up, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nm.length, true); ch.setUint16(30, up.length, true);
+    ch.setUint32(42, off, true);
+    cd.push(new Uint8Array(ch.buffer), nm, up);
+    off += 30 + nm.length + up.length + data.length;
+  }
+  const cdSize = cd.reduce((s, x) => s + x.length, 0);
+  const eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, files.length, true); eo.setUint16(10, files.length, true); eo.setUint32(12, cdSize, true); eo.setUint32(16, off, true);
+  return new Blob([...parts, ...cd, new Uint8Array(eo.buffer)], { type: 'application/zip' });
+}
+
+// ---------- 名前 ----------
+const fileSafe = s => String(s || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 60);
+const audioExt = mime => (/mp4|m4a|aac/.test(mime || '') ? 'm4a' : /webm/.test(mime || '') ? 'webm' : /ogg/.test(mime || '') ? 'ogg' : 'm4a');
+function uniqueName(name, used) {
+  if (!used.has(name)) { used.add(name); return name; }
+  const m = name.match(/^(.*?)(\.[^.]*)?$/); let k = 2;
+  while (used.has(`${m[1]}_${k}${m[2] || ''}`)) k++;
+  const n = `${m[1]}_${k}${m[2] || ''}`; used.add(n); return n;
+}
+const pad3 = n => String(n).padStart(3, '0');
+
+// 写真に EXIF（撮影日時・位置・方向）を付けた JPEG
+async function photoWithExif(pt, ph) {
+  const im = await getImage(ph.id); if (!im) return null;
+  const buf = await im.blob.arrayBuffer();
+  try { return new Uint8Array(Exif.write(buf, { date: ph.date || '', lat: pt.lat, lon: pt.lng, dir: ph.dir })); } catch (e) { console.warn(e); return new Uint8Array(buf); }
+}
+
+// 書き込み → GeoJSON
+function drawingsGeoJSON(p) {
+  const feats = [];
+  for (const d of p.drawings || []) {
+    if (!d.pts || !d.pts.length) continue;
+    const c = d.pts.map(x => [+(+x[1]).toFixed(7), +(+x[0]).toFixed(7)]);
+    const geom = d.kind === 'text' ? { type: 'Point', coordinates: c[0] } : d.kind === 'polygon' && c.length >= 3 ? { type: 'Polygon', coordinates: [c.concat([c[0]])] } : c.length >= 2 ? { type: 'LineString', coordinates: c } : null;
+    if (!geom) continue;
+    feats.push({ type: 'Feature', geometry: geom, properties: { 種類: d.free ? (d.kind === 'polygon' ? '手書き（囲み）' : '手書き') : DRAW_NAMES[d.kind], 名前: d.name || '', 文字: d.text || '', 色: d.style.color, 太さ_pt: d.style.width, 線種: d.style.dash, 担当者: d.by || '', 図に入れる: d.inFig !== false ? '○' : '' } });
+  }
+  return { type: 'FeatureCollection', name: '書き込み', features: feats };
+}
+
+// ---------- 1 つの現場をフォルダにする ----------
+// opt：{ photos, audio, data, pc, figOnly }。add(name, data) でファイルを足す
+async function projectFolder(p, base, opt, add) {
+  const keep = proj; proj = p;   // pointRows などは proj を見るので、一時的に入れ替える
+  try {
+    const used = new Set(), fs_ = formOf(p).fields;
+    const pts = p.points.filter(x => !opt.figOnly || x.inFig !== false).slice().sort((a, b) => sortKey(a) - sortKey(b));
+    const ledger = [];
+    let nPh = 0, nAu = 0;
+    for (const pt of pts) {
+      const label = fileSafe(pt.name) || (pt.kind === 'memo' ? 'メモ' : '地点');
+      const phFiles = [];
+      for (const ph of pt.photos) {
+        const fn = uniqueName(`${pad3(ph.n)}_${label}.jpg`, used);
+        if (opt.photos) { const u8 = await photoWithExif(pt, ph); if (u8) { add(`${base}写真/${fn}`, u8); nPh++; } }
+        phFiles.push({ ph, fn });
+      }
+      const auFiles = [];
+      (pt.audios || []).forEach((a, i) => { auFiles.push({ a, fn: uniqueName(`${pt.photos[0] ? pad3(pt.photos[0].n) + '_' : ''}${label}_録音${i + 1}`, used) }); });
+      if (opt.audio) for (const { a, fn } of auFiles) { const o = await DB.get('audio', a.id); if (o) { add(`${base}録音/${fn}.${audioExt(o.mime)}`, o.blob); nAu++; } }
+      // 写真台帳：写真ごとに 1 行（メモは 1 行）
+      const rows = phFiles.length ? phFiles : [{ ph: null, fn: '' }];
+      for (const { ph, fn } of rows) {
+        const r = { 写真番号: ph ? ph.n : '', ファイル名: ph && opt.photos ? `写真/${fn}` : (ph ? fn : ''), 種類: pt.kind === 'memo' ? 'メモ' : '写真', 地点の名前: pt.name || '' };
+        fs_.forEach(f => { r[f.name || '（名前なし）'] = attrText(f, (pt.attrs || {})[f.id]); });
+        Object.assign(r, {
+          コメント: pt.comment || '', 撮影日時: ph ? fmtDate(ph.date) : '', 緯度: pt.lat != null ? +pt.lat.toFixed(7) : '', 経度: pt.lng != null ? +pt.lng.toFixed(7) : '',
+          撮影方向_度: ph && ph.dir != null ? ph.dir : '', 担当者: pt.by || '', 録音: auFiles.map(x => `録音/${x.fn}`).join(' / '), 図に入れる: pt.inFig !== false ? '○' : '',
+        });
+        ledger.push({ p: pt, r });
+      }
+    }
+    if (opt.data) {
+      add(`${base}写真台帳.csv`, '\ufeff' + csvOf(ledger));
+      const rows = pointRows().filter(x => !opt.figOnly || x.p.inFig !== false);
+      add(`${base}地点.csv`, '\ufeff' + csvOf(rows));
+      add(`${base}地点.geojson`, JSON.stringify(geojsonOf(rows)));
+      const dg = drawingsGeoJSON({ drawings: (p.drawings || []).filter(d => !opt.figOnly || d.inFig !== false) });
+      if (dg.features.length) add(`${base}書き込み.geojson`, JSON.stringify(dg));
+      const lu = new Set();
+      for (const ly of p.layers || []) {
+        if (ly.type !== 'vector') continue;
+        const fc = await DB.get('vdata', ly.id); if (fc) add(`${base}重ねたデータ/${uniqueName(fileSafe(ly.name) || 'データ', lu)}.geojson`, JSON.stringify(fc));
+      }
+    }
+    if (opt.pc && keep && p.id === keep.id) { proj = keep; const { blob } = await buildPcFile(); add(`${base}PC版で開く作業ファイル.json`, blob); }
+    add(`${base}はじめにお読みください.txt`, folderReadme(p, opt, nPh, nAu).replace(/\n/g, '\r\n'));
+    return { nPh, nAu, nPt: pts.length };
+  } finally { proj = keep; }
+}
+function folderReadme(p, opt, nPh, nAu) {
+  return [`現場「${p.name}」（現場写真マップ スマホ版から ${new Date().toLocaleString('ja-JP')} に書き出し）`, '',
+    opt.photos ? `写真\\  … ${nPh} 枚。「写真番号_地点の名前.jpg」。長い辺 2000 画素に縮めたもの。撮影日時・位置・撮影方向を EXIF に入れてあります（PC 版や GIS に読み込むと位置が入ります）` : '',
+    opt.audio ? `録音\\  … ${nAu} 件。「写真番号_地点の名前_録音n」` : '',
+    opt.data ? '写真台帳.csv … 写真ごとに 1 行（番号・ファイル名・地点の名前・記録項目・コメント・撮影日時・緯度経度・撮影方向・担当者）。Excel で開けます' : '',
+    opt.data ? '地点.csv・地点.geojson … 地点ごとに 1 行・1 点（GeoJSON は QGIS・ArcGIS で点のデータとして開けます。座標は緯度経度 WGS84／JGD2011 相当）' : '',
+    opt.data ? '書き込み.geojson … 地図に書いた線・面・矢印・文字・軌跡（あるとき）。重ねたデータ\\ … 重ねた shp などを GeoJSON にしたもの（あるとき）' : '',
+    opt.pc ? 'PC版で開く作業ファイル.json … PC 版の「開く」で開くと、図の続きを作れます（スマホ版でも「ファイルを読み込む」で開けます）' : '',
+  ].filter(s => s !== '').join('\n') + '\n';
+}
+
+// ---------- 画面 ----------
+async function exportFolderDlg() {
+  const all = (await DB.all('projects')).filter(p => p.id !== proj.id).concat([proj]);
+  const tgt = el('select', {}, el('option', { value: 'cur' }, `いま開いている現場（${proj.name}）`), all.length > 1 ? el('option', { value: 'all' }, `すべての現場（${all.length} 件、現場ごとのフォルダ）`) : '');
+  const ck = (label, on) => { const i = el('input', { type: 'checkbox', checked: on }); return [i, el('label', { class: 'opt' }, i, label)]; };
+  const [cPh, lPh] = ck('写真（EXIF に撮影日時・位置・方向を入れる）', true), [cAu, lAu] = ck('録音', true), [cDa, lDa] = ck('写真台帳・地点（CSV・GeoJSON）・書き込み・重ねたデータ', true), [cPc, lPc] = ck('PC 版で開く作業ファイル（いま開いている現場だけ。写真が重なるので大きくなる）', false), [cFg, lFg] = ck('図に入れるものだけ', false);
+  const est = el('div', { class: 'note' });
+  const upd = async () => {
+    const ps = tgt.value === 'all' ? all : [proj];
+    let bytes = 0, n = 0;
+    for (const p of ps) for (const pt of p.points) if (!cFg.checked || pt.inFig !== false) for (const ph of pt.photos) { n++; if (cPh.checked) { const im = await getImage(ph.id); if (im) bytes += im.blob.size; } }
+    est.textContent = `写真 ${n} 枚${cPh.checked ? `、約 ${Math.max(1, Math.round(bytes / 1048576))} MB` : ''}。zip（1 つのファイル）にまとめます。PC では「すべて展開」でフォルダになります。`;
+    cPc.disabled = tgt.value === 'all'; if (cPc.disabled) cPc.checked = false;
+  };
+  [tgt, cPh, cFg].forEach(x => x.addEventListener('change', upd)); upd();
+  const r = await modal('現場をフォルダで書き出す', el('div', {}, field('書き出す現場', tgt), el('div', { class: 'lbl' }, '入れるもの'), lPh, lAu, lDa, lPc, lFg, est), [['やめる', false], ['書き出す', true, true]]);
+  if (!r) return;
+  const opt = { photos: cPh.checked, audio: cAu.checked, data: cDa.checked, pc: cPc.checked, figOnly: cFg.checked };
+  if (!opt.photos && !opt.audio && !opt.data && !opt.pc) { toast('入れるものを選んでください'); return; }
+  busy(true, '書き出しの準備中…');
+  try {
+    await saveNow();
+    const files = [], add = (name, data) => files.push({ name, data });
+    const ps = tgt.value === 'all' ? all : [proj], used = new Set();
+    let s = { nPh: 0, nAu: 0, nPt: 0 };
+    for (const p of ps) {
+      const base = uniqueName(fileSafe(p.name) || '現場', used) + '/';
+      const q = await projectFolder(p.id === proj.id ? proj : Safe.clean(clone(p)), base, opt, add);
+      s.nPh += q.nPh; s.nAu += q.nAu; s.nPt += q.nPt;
+    }
+    const zip = await makeZip(files);
+    const d = new Date(), z = n => String(n).padStart(2, '0');
+    const name = (ps.length === 1 ? fileSafe(proj.name) || '現場' : '現場写真マップ') + `_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.zip`;
+    busy(false);
+    if (await shareOrSave(zip, name)) toast(`${ps.length} 現場・地点 ${s.nPt}・写真 ${s.nPh} 枚・録音 ${s.nAu} 件を書き出しました`, 4000);
+  } catch (e) { console.error(e); toast('書き出せませんでした：' + e.message, 5000); }
+  finally { busy(false); }
+}
+// 写真を、写真アプリ（ギャラリー）に保存できるよう、まとめて共有する
+async function sharePhotosDlg() {
+  const list = allPhotos().sort((a, b) => a.ph.n - b.ph.n);
+  if (!list.length) { toast('写真がありません'); return; }
+  busy(true, '写真の準備中…');
+  try {
+    const used = new Set(), files = [];
+    for (const { pt, ph } of list) {
+      const u8 = await photoWithExif(pt, ph); if (!u8) continue;
+      files.push(new File([u8], uniqueName(`${pad3(ph.n)}_${fileSafe(pt.name) || '地点'}.jpg`, used), { type: 'image/jpeg' }));
+    }
+    busy(false);
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files }); toast(`写真 ${files.length} 枚を共有しました`); return; } catch (e) { if (e.name === 'AbortError') return; console.warn(e); }
+    }
+    toast('この端末では、まとめての共有ができません。「現場をフォルダで書き出す」の zip を使ってください', 5000);
+  } finally { busy(false); }
+}
+
+</script>
+<script>
 // ===== 現場写真マップ（スマホ版）：図にする（配置・描画・印刷・PDF） =====
 // 用紙上の位置は mm。PC 版と同じ決まり（余白 10mm、凡例は左下、縮尺は右下を基準）にして、そのまま PC 版で開けるようにする
 'use strict';
@@ -4576,6 +4830,15 @@ async function exportForPC() {
   if (!proj.points.length && !(proj.drawings || []).length && !(proj.layers || []).length) { toast('書き出すもの（地点・書き込み・重ねたデータ）がありません'); return; }
   busy(true, '書き出しの準備中…');
   try {
+    const { blob, nRaster } = await buildPcFile();
+    busy(false);
+    if (await shareOrSave(blob, safeName(proj.name) + '.json')) toast('書き出しました。PC 版の「開く」で開けます' + (nRaster ? `（重ねたタイル ${nRaster} 件は PC 版へは渡りません）` : ''), nRaster ? 6000 : 4000);
+  } catch (e) { console.error(e); toast('書き出せませんでした：' + e.message, 5000); }
+  finally { busy(false); }
+}
+// PC 版の作業ファイル（.json）を作る（いま開いている現場）。共有はしない
+async function buildPcFile() {
+  {
     await prepareFigForExport();
     const F = frame(), pw = f2(basePhotoW());
     const photos = [], parts = [], images = {};
@@ -4634,10 +4897,8 @@ async function exportForPC() {
       exportDpi: 200, autoBind: true, pages: [{ id: 'pg1', name: '図1' }], curPage: 'pg1', nextNo: maxN + 1, seq: 1000,
     };
     const blob = new Blob([JSON.stringify({ app: 'genba-photo-map', version: 1, state, images, layers: layerData, mobile: { version: 1, project: proj, audio } })], { type: 'application/json' });
-    busy(false);
-    if (await shareOrSave(blob, safeName(proj.name) + '.json')) toast('書き出しました。PC 版の「開く」で開けます' + (nRaster ? `（重ねたタイル ${nRaster} 件は PC 版へは渡りません）` : ''), nRaster ? 6000 : 4000);
-  } catch (e) { console.error(e); toast('書き出せませんでした：' + e.message, 5000); }
-  finally { busy(false); }
+    return { blob, nRaster };
+  }
 }
 
 async function importProjectFile(file) {
