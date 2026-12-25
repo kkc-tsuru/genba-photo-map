@@ -998,7 +998,8 @@ button.mini{padding:4px 8px;font-size:12px;margin-left:auto}
 // 画面の HTML・SVG に入る前にふつうの値に直す（2026-12-25 脆弱性チェックの指摘への対応）。
 //   色     → #rgb・#rrggbb(aa)・none・色の名前・rgb()/rgba() だけを通す。違えば既定の色
 //   id など → 英数字と : . - _ 以外を _ に置き換える（同じ規則なので、ほかの所からの参照もそろったまま）
-//   数値   → 数に直す（直せない文字は、短い記号だけ残して、ほかは null）
+//   数値   → 数に直す（直せない文字は、短い記号だけ残して、ほかは null）。緯度経度・方向は数でなければ null（位置なし）
+//   id が __proto__・toString などなら、前に x を付ける
 //   座標などの配列 → 数に直す
 //   画像・録音 → data:…;base64, だけを受け付け、fetch を使わずに自分でデコードする（外へ通信しない）
 'use strict';
@@ -1009,8 +1010,13 @@ const Safe = (() => {
   const NUM_KEYS = new Set(['x', 'y', 'w', 'h', 'width', 'size', 'fillOpacity', 'borderWidth', 'lineWidth', 'n', 'lat', 'lng', 'dir', 'alt', 'point', 'labelSize', 'numSize', 'arrowLen',
     'frameWidth', 'photoW', 'denom', 'exportDpi', 'nextNo', 'seq', 'opacity', 'zmin', 'zmax', 'count', 'dur', 'acc', 'created', 'updated', 'z', 'margin', 'baseOpacity', 'lengthM', 'bytes', 'version']);
   const NUM_ARR_KEYS = new Set(['pts', 'center', 'crop', 'numOff', 'c', 'raw']);
+  // 緯度経度・方向など、数でなければ困る項目（文字のままだと地図に描けず、現場が開けなくなる。2026-12-25）
+  const STRICT_NUM_KEYS = new Set(['lat', 'lng', 'dir', 'alt', 'acc']);
   const color = (v, d) => (typeof v === 'string' && COLOR_RE.test(v.trim()) ? v.trim() : (d === undefined ? '#000000' : d));
-  const id = v => (typeof v === 'string' ? v.replace(/[^\w:.\-]/g, '_').slice(0, 120) : v);
+  // __proto__・toString など、JavaScript のオブジェクトがもともと持つ名前は、前に x を付けて別の名前にする
+  // （写真の置き場などで「もうある」と取り違えないように。2026-12-25）
+  const id = v => { if (typeof v !== 'string') return v; let s = v.replace(/[^\w:.\-]/g, '_').slice(0, 120); if (s in Object.prototype) s = 'x' + s; return s; };
+  const strictNum = v => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? +v : NaN); return isFinite(n) ? n : null; };
   const num = v => {
     if (v == null || typeof v === 'number' || typeof v === 'boolean') return typeof v === 'number' && !isFinite(v) ? null : v;
     if (typeof v === 'string') { if (v.trim() !== '' && isFinite(+v)) return +v; if (/^[\w.\-]{0,20}$/.test(v)) return v; }   // 'A3' のような短い記号は残す
@@ -1027,9 +1033,16 @@ const Safe = (() => {
       if (COLOR_KEYS.has(k) && (typeof v === 'string' || v == null)) { if (v != null) o[k] = color(v, k === 'fill' || k === 'bg' || k === 'border' ? 'none' : '#000000'); continue; }
       if (COLOR_KEYS.has(k) && typeof v !== 'object') { o[k] = '#000000'; continue; }
       if (ID_KEYS.has(k) && typeof v !== 'object') { o[k] = typeof v === 'string' ? id(v) : v; continue; }
+      if (STRICT_NUM_KEYS.has(k) && typeof v !== 'object') { o[k] = v == null ? v : strictNum(v); continue; }
+      if (STRICT_NUM_KEYS.has(k) && v && typeof v === 'object') { o[k] = null; continue; }
       if (NUM_KEYS.has(k) && typeof v !== 'object') { o[k] = num(v); continue; }
       if (NUM_ARR_KEYS.has(k) && Array.isArray(v)) { o[k] = numDeep(v); continue; }
       if (v && typeof v === 'object') clean(v, depth + 1);
+    }
+    // 緯度経度：どちらかが数でない・範囲の外なら、両方とも「位置なし」にする
+    if ('lat' in o || 'lng' in o) {
+      const good = typeof o.lat === 'number' && Math.abs(o.lat) <= 90 && typeof o.lng === 'number' && Math.abs(o.lng) <= 540;
+      if (!good) { if ('lat' in o) o.lat = null; if ('lng' in o) o.lng = null; }
     }
     return o;
   }
@@ -1558,7 +1571,7 @@ const GeoIO = (() => {
 <script>
 // ===== 現場写真マップ（スマホ版）：共通の部品・保存・地図タイル =====
 'use strict';
-const APP_VERSION = '20261225-1154';
+const APP_VERSION = '20261225-1306';
 const PT = 25.4 / 72, DEG = Math.PI / 180;
 const EARTH = 40075016.686;
 const PAPERS = { A3: [297, 420], A4: [210, 297], B5: [182, 257] };
@@ -1663,7 +1676,7 @@ const DB = {
 };
 
 // ---------- 写真の画像 ----------
-const imgCache = {};   // id → {blob, thumb, w, h, url, turl}
+const imgCache = Object.create(null);   // id → {blob, thumb, w, h, url, turl}（もとから持つ名前のないオブジェクト）
 async function getImage(id) {
   if (imgCache[id]) return imgCache[id];
   const o = await DB.get('images', id);
@@ -2475,7 +2488,7 @@ const Zip = {
 };
 
 // ---------- 端末に入れたデータ ----------
-const vecCache = {};    // id → FeatureCollection
+const vecCache = Object.create(null);    // id → FeatureCollection
 async function vecData(id) { if (!vecCache[id]) vecCache[id] = await DB.get('vdata', id); return vecCache[id] || null; }
 async function loadVisibleVectors() { for (const ly of proj.layers || []) if (ly.type === 'vector' && ly.visible) await vecData(ly.id); }
 const tmsY = (ly, z, y) => ly.tms ? Math.pow(2, z) - 1 - y : y;
@@ -3880,8 +3893,8 @@ async function importShareFile(obj) {
 async function mergeShare(obj, pts, drs, P) {
   const st = { add: 0, upd: 0, same: 0, keep: 0, dAdd: 0, dUpd: 0, dSame: 0, dKeep: 0, img: 0, au: 0, ly: 0, form: false, formDiff: false };
   // 写真・録音（同じ id がもうあれば入れない）
-  const images = {}; for (const k in obj.images || {}) images[Safe.id(k)] = obj.images[k];
-  const audio = {}; for (const k in obj.audio || {}) audio[Safe.id(k)] = obj.audio[k];
+  const images = Object.create(null); for (const k of Object.keys(obj.images || {})) images[Safe.id(k)] = obj.images[k];
+  const audio = Object.create(null); for (const k of Object.keys(obj.audio || {})) audio[Safe.id(k)] = obj.audio[k];
   const hasImg = new Set(), hasAu = new Set();
   for (const p of pts) {
     for (const ph of p.photos) {
@@ -3994,7 +4007,12 @@ async function makeZip(files) {
 }
 
 // ---------- 名前 ----------
-const fileSafe = s => String(s || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 60);
+// 「..」（展開したときに外のフォルダへ出る）、前後の点・空白、CON・NUL など Windows で使えない名前も直す（2026-12-25）
+const fileSafe = s => {
+  let t = String(s || '').replace(/[\\/:*?"<>|\x00-\x1f\x7f]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 60).replace(/^[.\s]+|[.\s]+$/g, '');
+  if (/^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\..*)?$/i.test(t)) t = '_' + t;
+  return t;
+};
 const audioExt = mime => (/mp4|m4a|aac/.test(mime || '') ? 'm4a' : /webm/.test(mime || '') ? 'webm' : /ogg/.test(mime || '') ? 'ogg' : 'm4a');
 function uniqueName(name, used) {
   if (!used.has(name)) { used.add(name); return name; }
@@ -4928,7 +4946,7 @@ async function importProjectFile(file) {
       p.id = uid('pj');
       p.points.forEach(pt => { pt.photos = (pt.photos || []).filter(ph => idMap[ph.id]); pt.photos.forEach(ph => { ph.id = idMap[ph.id]; }); });   // 画像が取り込めなかった写真は外す
       // 録音：ファイルに入っていれば新しい id で入れる。なければ外す
-      const au = {}; for (const k in obj.mobile.audio || {}) au[Safe.id(k)] = obj.mobile.audio[k];   // id は検査した形でそろえる
+      const au = Object.create(null); for (const k of Object.keys(obj.mobile.audio || {})) au[Safe.id(k)] = obj.mobile.audio[k];   // id は検査した形でそろえる
       for (const pt of p.points) {
         const keep = [];
         for (const a of pt.audios || []) {
